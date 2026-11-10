@@ -1474,7 +1474,7 @@ const ChipCobroAjustado=({cuota,valorBase,t})=>{
   const dif=tieneMonto?v-valorBase:0;
   return(
     <div style={{marginTop:5,display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}>
-      {cuota.reprogramada&&<span style={{fontSize:10,background:"#3b82f620",color:"#3b82f6",borderRadius:20,padding:"1px 8px",fontWeight:700}}>📅 Reprogramada{cuota.fechaOriginal?` (era ${fmtFecha(cuota.fechaOriginal)})`:""}</span>}
+      {cuota.reprogramada&&<span style={{fontSize:10,background:"#3b82f620",color:"#3b82f6",borderRadius:20,padding:"1px 8px",fontWeight:700}}>📅 Reprogramada{cuota.fechaOriginal?` (era ${fmtFecha(cuota.fechaOriginal)})`:""}{cuota.vecesReprog>1?` · ${cuota.vecesReprog} veces`:""}</span>}
       {tieneMonto&&<span style={{fontSize:10,background:dif>0?"#f59e0b20":"#8b5cf620",color:dif>0?"#f59e0b":"#8b5cf6",borderRadius:20,padding:"1px 8px",fontWeight:700}}>{dif>0?"Cobrar +":"Descuento −"}{fmt(Math.abs(dif))}</span>}
       {cuota.notaCobro&&<span style={{fontSize:11,color:t.sub,fontStyle:"italic"}}>“{cuota.notaCobro.length>70?cuota.notaCobro.slice(0,70)+"…":cuota.notaCobro}”</span>}
     </div>
@@ -1524,7 +1524,7 @@ const ModalReprogramar=({item,onClose,setCreditos,setProductos,t})=>{
     det[idx]={
       ...cuota,fechaVenc:fecha,
       ...(cambioM?{valorCuotaEditado:nv}:{}),
-      ...(cambioF?{fechaOriginal:cuota.fechaOriginal||cuota.fechaVenc,reprogramada:true}:{}),
+      ...(cambioF?{fechaOriginal:cuota.fechaOriginal||cuota.fechaVenc,reprogramada:true,vecesReprog:(cuota.vecesReprog||0)+1}:{}),
       ...(textoNota?{notaCobro:textoNota}:{}),
     };
     const base=item.valorCuota;
@@ -3698,6 +3698,242 @@ const Historial=({creditos,productos,ventasContado=[],clients,t})=>{
 };
 
 // ── PANEL DE NOTAS — solo créditos/ventas activos con notas ──────────────────
+// ── SEGUIMIENTO: clientes que reagendaron su pago ───────────────────────────
+const PanelSeguimiento=({creditos,productos,clients,setCreditos,setProductos,t})=>{
+  const [filtro,setFiltro]=useState("todos");
+  const [busq,setBusq]=useState("");
+  const [modif,setModif]=useState(null);       // ModalReprogramar
+  const [notasItem,setNotasItem]=useState(null); // ModalNotas completo
+  const [picker,setPicker]=useState(false);
+  const [busqPick,setBusqPick]=useState("");
+  const [drafts,setDrafts]=useState({});       // texto de "qué dijo" por operación
+  const [guardando,setGuardando]=useState(null);
+
+  const hoy=new Date();hoy.setHours(0,0,0,0);
+  const pend=(d)=>d.estado==="Pendiente"||d.estado==="Parcial";
+  const activos=[
+    ...creditos.filter(c=>c.estado!=="Finalizado").map(c=>({...c,_tipo:"credito"})),
+    ...productos.filter(p=>p.estado!=="Finalizado").map(p=>({...p,_tipo:"producto"})),
+  ];
+
+  // Operaciones con una cuota reagendada que todavía no se cobró
+  const items=activos.map(c=>{
+    const det=c.detalleCuotas||[];
+    const rep=det.filter(d=>d.reprogramada&&pend(d)).sort((a,b)=>new Date(a.fechaVenc)-new Date(b.fechaVenc));
+    if(rep.length===0)return null;
+    const proxCuota=rep[0];
+    const f=parseFechaFlex(proxCuota.fechaVenc);
+    if(!f)return null;
+    const dias=Math.round((f-hoy)/864e5);
+    const cat=dias<0?"pasada":dias===0?"hoy":"prox";
+    const notas=parseNotasOp(c.comentarios);
+    return{...c,proxCuota,dias,cat,notas,fechaAg:f};
+  }).filter(Boolean).sort((a,b)=>a.fechaAg-b.fechaAg);
+
+  const cuenta=(k)=>items.filter(i=>i.cat===k).length;
+  const totalMonto=items.reduce((s,i)=>s+(i.proxCuota.valorCuotaEditado||i.valorCuota||0),0);
+  const q=busq.trim().toLowerCase();
+  const vis=items
+    .filter(i=>filtro==="todos"||i.cat===filtro)
+    .filter(i=>!q||(i.clienteNombre||"").toLowerCase().includes(q)||i.notas.some(n=>(n.texto||"").toLowerCase().includes(q))||(i.proxCuota.notaCobro||"").toLowerCase().includes(q));
+
+  const setPatch=(it,patch)=>{
+    if(it._tipo==="producto")setProductos(ps=>ps.map(x=>x.id===it.id?{...x,...patch}:x));
+    else setCreditos(cs=>cs.map(x=>x.id===it.id?{...x,...patch}:x));
+  };
+  const keyOf=(it)=>`${it._tipo}-${it.id}`;
+
+  const guardarNota=async(it,texto)=>{
+    const tx=(texto||"").trim();
+    if(!tx)return;
+    setGuardando(keyOf(it));
+    const ahora=new Date();
+    const fecha=ahora.toLocaleDateString("es-AR")+" "+ahora.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"});
+    const json=JSON.stringify([{id:Date.now(),texto:`💬 ${tx}`,fecha},...parseNotasOp(it.comentarios)]);
+    try{await sb.from(it._tipo==="producto"?"productos":"creditos").update({comentarios:json}).eq("id",it.id);}catch(e){}
+    setPatch(it,{comentarios:json});
+    setDrafts(d=>({...d,[keyOf(it)]:""}));
+    setGuardando(null);
+  };
+
+  const cobrar=async(it)=>{
+    const det=[...(it.detalleCuotas||[])];
+    const idx=det.indexOf(it.proxCuota);
+    if(idx===-1)return;
+    const vc=det[idx].valorCuotaEditado||it.valorCuota;
+    if(!window.confirm(`¿Registrar el cobro de ${fmt(vc)} a ${it.clienteNombre}?`))return;
+    det[idx]={...det[idx],montoPagado:vc,estado:"Pagada",fechaPago:new Date().toLocaleDateString("es-AR")};
+    const base=it.valorCuota;
+    const totalCobrado=det.reduce((s,d)=>s+(d.montoPagado||0),0);
+    const pendiente=det.reduce((sp,dp)=>sp+Math.max(0,(dp.valorCuotaEditado||base)-(dp.montoPagado||0)),0);
+    const pagadas=det.filter(d=>d.estado==="Pagada").length;
+    const prox=det.filter(d=>d.estado!=="Pagada").sort((a,b)=>new Date(a.fechaVenc)-new Date(b.fechaVenc))[0];
+    const nuevoEstado=pendiente<=0?"Finalizado":"Al día";
+    const upd={cuotas_pagadas:pagadas,saldo_cobrado:totalCobrado,saldo_pendiente:pendiente,proximo_pago:prox?.fechaVenc||"",estado:nuevoEstado,detalle_cuotas:det};
+    if(it._tipo!=="producto")upd.historial=[...(it.historial||[]),{tipo:"pago_completo",cuota:idx+1,monto:vc,fecha:new Date().toLocaleDateString("es-AR")}];
+    try{await sb.from(it._tipo==="producto"?"productos":"creditos").update(upd).eq("id",it.id);}catch(e){alert("No se pudo guardar el cobro. Revisá tu conexión.");return;}
+    setPatch(it,{cuotasPagadas:pagadas,saldoCobrado:totalCobrado,saldoPendiente:pendiente,proximoPago:prox?.fechaVenc||"",estado:nuevoEstado,detalleCuotas:det});
+  };
+
+  const GRUPOS=[
+    {k:"pasada",titulo:"🔴 Se pasó la fecha que prometieron",color:"#ef4444"},
+    {k:"hoy",titulo:"🟡 Les toca hoy",color:"#f59e0b"},
+    {k:"prox",titulo:"🔵 Próximos",color:"#3b82f6"},
+  ];
+  const DIAS=["dom","lun","mar","mié","jue","vie","sáb"];
+  const etiquetaDias=(d)=>d===0?"Hoy":d===1?"Mañana":d>1?`En ${d} días`:d===-1?"Ayer":`Hace ${Math.abs(d)} días`;
+  const CHIPS_NOTA=["Dijo que paga el día acordado","No contesta","No está trabajando","Pidió más tiempo","Va a pagar parte"];
+
+  // Operaciones elegibles para agregar a seguimiento a mano
+  const candidatos=activos.map(c=>{
+    const p=(c.detalleCuotas||[]).filter(pend).sort((a,b)=>new Date(a.fechaVenc)-new Date(b.fechaVenc))[0];
+    return p?{...c,proxCuota:p}:null;
+  }).filter(Boolean).filter(c=>{
+    const qq=busqPick.trim().toLowerCase();
+    return !qq||(c.clienteNombre||"").toLowerCase().includes(qq);
+  }).slice(0,40);
+
+  const inpBase={padding:"9px 12px",borderRadius:8,border:`1px solid ${t.inputBorder||t.border}`,background:t.input||t.bg,color:t.text,fontSize:16,outline:"none",boxSizing:"border-box",fontFamily:"inherit"};
+
+  return(
+    <div>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:12,flexWrap:"wrap",marginBottom:16}}>
+        <div>
+          <h1 style={{fontSize:22,fontWeight:800,color:t.text,margin:"0 0 4px"}}>🔔 Seguimiento</h1>
+          <p style={{color:t.sub,margin:0,fontSize:13}}>Clientes que reagendaron su pago: qué dijeron, para cuándo y cuánto cobrar.</p>
+        </div>
+        <button onClick={()=>setPicker(true)} style={{background:t.accent,color:"#fff",border:"none",borderRadius:10,padding:"10px 16px",fontSize:13,fontWeight:700,cursor:"pointer",minHeight:40}}>+ Reagendar un cliente</button>
+      </div>
+
+      <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:14}}>
+        {[["todos","Todos",items.length,t.accent],["pasada","🔴 Se pasó",cuenta("pasada"),"#ef4444"],["hoy","🟡 Hoy",cuenta("hoy"),"#f59e0b"],["prox","🔵 Próximos",cuenta("prox"),"#3b82f6"]].map(([id,lab,n,col])=>(
+          <button key={id} onClick={()=>setFiltro(id)} style={{background:filtro===id?col:t.card,color:filtro===id?"#fff":t.text,border:`1px solid ${filtro===id?col:t.border}`,borderRadius:20,padding:"8px 14px",fontSize:12,fontWeight:700,cursor:"pointer",minHeight:36}}>{lab} · {n}</button>
+        ))}
+        {items.length>0&&<span style={{alignSelf:"center",fontSize:12,color:t.sub,marginLeft:4}}>Total prometido: <strong style={{color:t.text}}>{fmt(totalMonto)}</strong></span>}
+      </div>
+
+      <div style={{position:"relative",marginBottom:16,maxWidth:420}}>
+        <input value={busq} onChange={e=>setBusq(e.target.value)} placeholder="Buscar cliente o lo que dijo..." style={{...inpBase,width:"100%",paddingLeft:40,background:t.card,border:`1px solid ${t.border}`}}/>
+        <span style={{position:"absolute",left:13,top:"50%",transform:"translateY(-50%)",color:t.sub}}><Icon name="search" size={16}/></span>
+      </div>
+
+      {vis.length===0?(
+        <div style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,padding:"44px 20px",textAlign:"center"}}>
+          <div style={{fontSize:42,marginBottom:10}}>🗓️</div>
+          <div style={{fontSize:15,fontWeight:700,color:t.text,marginBottom:4}}>{items.length===0?"Nadie en seguimiento":"Sin resultados"}</div>
+          <div style={{fontSize:13,color:t.sub,maxWidth:380,margin:"0 auto"}}>{items.length===0?"Cuando reagendes la fecha de un cobro (botón 📅 en Pagos) el cliente aparece acá automáticamente. También podés agregarlo con “+ Reagendar un cliente”.":"Probá con otro filtro o búsqueda."}</div>
+        </div>
+      ):GRUPOS.map(g=>{
+        const lista=vis.filter(i=>i.cat===g.k);
+        if(lista.length===0)return null;
+        return(
+          <div key={g.k} style={{marginBottom:18}}>
+            <div style={{fontSize:12,fontWeight:800,color:g.color,textTransform:"uppercase",letterSpacing:0.4,margin:"4px 0 8px"}}>{g.titulo} · {lista.length}</div>
+            <div style={{display:"grid",gap:10}}>
+              {lista.map(it=>{
+                const k=keyOf(it);
+                const cl=clients.find(c=>c.id===it.clienteId);
+                const cu=it.proxCuota;
+                const valor=cu.valorCuotaEditado||it.valorCuota;
+                const extra=valor-(it.valorCuota||0);
+                const veces=cu.vecesReprog||1;
+                const ultimas=it.notas.slice(0,2);
+                const draft=drafts[k]||"";
+                return(
+                  <div key={k} style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,borderLeft:`4px solid ${g.color}`,padding:"14px 16px"}}>
+                    <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:10,flexWrap:"wrap"}}>
+                      <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+                        <span style={{fontSize:15,fontWeight:700,color:t.text}}>{it.clienteNombre}</span>
+                        {it._tipo==="producto"
+                          ?<span style={{fontSize:10,background:"#8b5cf6",color:"#fff",borderRadius:20,padding:"2px 8px",fontWeight:700}}>🛒 {it.producto}</span>
+                          :<span style={{fontSize:10,background:"#3b82f6",color:"#fff",borderRadius:20,padding:"2px 8px",fontWeight:700}}>💳 Crédito</span>}
+                        {veces>1&&<span style={{fontSize:10,background:"#ef444420",color:"#ef4444",border:"1px solid #ef444450",borderRadius:20,padding:"1px 8px",fontWeight:800}}>Reagendó {veces} veces</span>}
+                      </div>
+                      <div style={{textAlign:"right"}}>
+                        <div style={{fontSize:14,fontWeight:800,color:g.color}}>📅 {DIAS[it.fechaAg.getDay()]} {fmtFecha(cu.fechaVenc)}</div>
+                        <div style={{fontSize:11,color:t.sub,fontWeight:600}}>{etiquetaDias(it.dias)}</div>
+                      </div>
+                    </div>
+
+                    <div style={{display:"flex",gap:14,flexWrap:"wrap",fontSize:12,color:t.sub,margin:"8px 0"}}>
+                      {cu.fechaOriginal&&<span>Antes: <strong style={{color:t.text}}>{fmtFecha(cu.fechaOriginal)}</strong></span>}
+                      <span>Cobrar: <strong style={{color:t.text,fontSize:14}}>{fmt(valor)}</strong>{extra!==0&&<span style={{color:extra>0?"#f59e0b":"#8b5cf6",fontWeight:700}}> ({extra>0?"+":"−"}{fmt(Math.abs(extra))})</span>}</span>
+                      <span>Cuota {cu.num||"?"} de {it.cuotas}</span>
+                      <span>Saldo total: {fmt(it.saldoPendiente)}</span>
+                    </div>
+
+                    {(cu.notaCobro||ultimas.length>0)&&(
+                      <div style={{background:`${g.color}10`,borderRadius:8,padding:"8px 11px",marginBottom:9}}>
+                        {cu.notaCobro&&<div style={{fontSize:13,color:t.text,lineHeight:1.4,fontStyle:"italic"}}>“{cu.notaCobro}”</div>}
+                        {ultimas.filter(n=>!(n.texto||"").startsWith("📅")).slice(0,2).map(n=>(
+                          <div key={n.id} style={{fontSize:12,color:t.text,marginTop:cu.notaCobro?5:0,lineHeight:1.4}}>
+                            {n.texto}{n.fecha&&<span style={{color:t.sub,fontSize:10,marginLeft:6}}>🕐 {n.fecha}</span>}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <div style={{display:"flex",gap:6,marginBottom:6,flexWrap:"wrap"}}>
+                      <input value={draft} onChange={e=>setDrafts(d=>({...d,[k]:e.target.value}))}
+                        onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();guardarNota(it,draft);}}}
+                        placeholder="¿Qué dijo? Escribí y tocá Guardar..." style={{...inpBase,flex:"1 1 220px",minWidth:0}}/>
+                      <button onClick={()=>guardarNota(it,draft)} disabled={!draft.trim()||guardando===k}
+                        style={{background:draft.trim()?t.accent:t.border,color:"#fff",border:"none",borderRadius:8,padding:"0 16px",fontWeight:700,fontSize:13,cursor:draft.trim()?"pointer":"default",minHeight:40}}>
+                        {guardando===k?"...":"Guardar"}
+                      </button>
+                    </div>
+                    <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:10}}>
+                      {CHIPS_NOTA.map(c=>(
+                        <button key={c} onClick={()=>setDrafts(d=>({...d,[k]:c}))}
+                          style={{background:"none",border:`1px solid ${t.border}`,color:t.sub,borderRadius:20,padding:"3px 10px",fontSize:11,fontWeight:600,cursor:"pointer"}}>{c}</button>
+                      ))}
+                    </div>
+
+                    <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+                      <button onClick={()=>cobrar(it)} style={{background:"#10b981",color:"#fff",border:"none",borderRadius:8,padding:"8px 14px",fontSize:12,fontWeight:700,cursor:"pointer",minHeight:38}}>✓ Cobrado</button>
+                      <button onClick={()=>setModif(it)} style={{background:"#3b82f6",color:"#fff",border:"none",borderRadius:8,padding:"8px 14px",fontSize:12,fontWeight:700,cursor:"pointer",minHeight:38}}>📅 Reagendar</button>
+                      <button onClick={()=>setNotasItem(it)} style={{background:"none",color:t.text,border:`1px solid ${t.border}`,borderRadius:8,padding:"8px 14px",fontSize:12,fontWeight:700,cursor:"pointer",minHeight:38}}>📝 Historial ({it.notas.length})</button>
+                      {cl?.tel&&<a href={`https://wa.me/54${cl.tel.replace(/\D/g,"")}?text=${encodeURIComponent(`Hola ${cl.nombre||""}! Te escribo por tu cuota agendada para el ${fmtFecha(cu.fechaVenc)} (${fmt(valor)}). Gracias!`)}`} target="_blank" rel="noopener noreferrer"
+                        style={{display:"flex",alignItems:"center",gap:5,background:"#25D366",color:"#fff",borderRadius:8,padding:"8px 14px",fontSize:12,fontWeight:700,textDecoration:"none",minHeight:38,boxSizing:"border-box"}}><Icon name="whatsapp" size={13}/>WA</a>}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+
+      {/* Elegir a quién reagendar */}
+      {picker&&(
+        <div onClick={()=>{setPicker(false);setBusqPick("");}} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.55)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:1000,padding:16}}>
+          <div onClick={e=>e.stopPropagation()} style={{background:t.card,borderRadius:16,padding:"20px 22px",width:"94%",maxWidth:460,maxHeight:"85vh",display:"flex",flexDirection:"column",border:`1px solid ${t.border}`,boxShadow:"0 24px 64px rgba(0,0,0,0.35)"}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
+              <h3 style={{margin:0,fontSize:16,fontWeight:800,color:t.text}}>¿A quién reagendás?</h3>
+              <button onClick={()=>{setPicker(false);setBusqPick("");}} style={{background:"none",border:"none",cursor:"pointer",color:t.sub}}><Icon name="close" size={18}/></button>
+            </div>
+            <input autoFocus value={busqPick} onChange={e=>setBusqPick(e.target.value)} placeholder="Buscar cliente..." style={{...inpBase,width:"100%",marginBottom:10}}/>
+            <div style={{overflowY:"auto",display:"grid",gap:6}}>
+              {candidatos.length===0&&<div style={{textAlign:"center",color:t.sub,fontSize:13,padding:"20px 0"}}>Sin resultados</div>}
+              {candidatos.map(c=>(
+                <button key={`${c._tipo}-${c.id}`} onClick={()=>{setPicker(false);setBusqPick("");setModif(c);}}
+                  style={{textAlign:"left",background:t.bg,border:`1px solid ${t.border}`,borderRadius:10,padding:"10px 12px",cursor:"pointer",color:t.text}}>
+                  <div style={{fontSize:13,fontWeight:700}}>{c.clienteNombre} <span style={{fontSize:10,color:t.sub,fontWeight:600}}>{c._tipo==="producto"?`· 🛒 ${c.producto||""}`:"· 💳 Crédito"}</span></div>
+                  <div style={{fontSize:11,color:t.sub,marginTop:2}}>Próxima cuota: {fmtFecha(c.proxCuota.fechaVenc)} · {fmt(c.proxCuota.valorCuotaEditado||c.valorCuota)}{c.proxCuota.reprogramada?" · ya reagendada":""}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <ModalReprogramar item={modif} onClose={()=>setModif(null)} setCreditos={setCreditos} setProductos={setProductos} t={t}/>
+      <ModalNotas open={!!notasItem} onClose={()=>setNotasItem(null)} item={notasItem} tabla={notasItem?._tipo==="producto"?"productos":"creditos"}
+        onSaved={(id,json)=>{if(notasItem)setPatch(notasItem,{comentarios:json});}} t={t}/>
+    </div>
+  );
+};
+
 const PanelNotas=({creditos,productos,clients,setCreditos,setProductos,t})=>{
   const [busq,setBusq]=useState("");
   const [notasItem,setNotasItem]=useState(null);
@@ -4390,6 +4626,7 @@ export default function App(){
     {id:"productos",label:"Productos",icon:"productos"},
     {id:"cartera",label:"Cartera",icon:"cartera"},
     {id:"historial",label:"Historial",icon:"calendar"},
+    {id:"seguimiento",label:"Seguimiento",icon:"alert"},
     {id:"notas",label:"Notas",icon:"edit"},
     {id:"perfiles",label:"Calificación",icon:"users"},
     {id:"alertas",label:"Alertas",icon:"alert"},
@@ -4623,6 +4860,7 @@ export default function App(){
           {screen==="productos"&&<Productos productos={productos} setProductos={setProductos} ventasContado={ventasContado} setVentasContado={setVentasContado} clients={clients} creditos={creditos} usuarioActual={usuarioActual} soloVer={soloVer} t={t}/>}
           {screen==="cartera"&&<Cartera creditos={creditos} productos={productos} clients={clients} t={t}/>}
           {screen==="historial"&&<Historial creditos={creditos} productos={productos} ventasContado={ventasContado} clients={clients} t={t}/>}
+          {screen==="seguimiento"&&<PanelSeguimiento creditos={creditos} productos={productos} clients={clients} setCreditos={setCreditos} setProductos={setProductos} t={t}/>}
           {screen==="notas"&&<PanelNotas creditos={creditos} productos={productos} clients={clients} setCreditos={setCreditos} setProductos={setProductos} t={t}/>}
           {screen==="perfiles"&&<PanelPerfiles clients={clients} creditos={creditos} productos={productos} t={t}/>}
           {screen==="alertas"&&<Alertas creditos={creditos} clients={clients} t={t}/>}
@@ -4693,6 +4931,7 @@ export default function App(){
               <div style={{width:"100%",height:1,background:"#ffffff20",margin:"4px 0"}}/>
               {[
                 {label:"Historial",icon:"📅",action:()=>{setScreen("historial");setFabOpen(false);}},
+                {label:"Seguimiento",icon:"🔔",action:()=>{setScreen("seguimiento");setFabOpen(false);}},
                 {label:"Notas",icon:"📝",action:()=>{setScreen("notas");setFabOpen(false);}},
                 {label:"Calificación",icon:"⭐",action:()=>{setScreen("perfiles");setFabOpen(false);}},
                 {label:"Presupuesto",icon:"🧮",action:()=>{setScreen("presupuesto");setFabOpen(false);}},
@@ -4809,6 +5048,7 @@ export default function App(){
           {screen==="productos"&&<Productos productos={productos} setProductos={setProductos} ventasContado={ventasContado} setVentasContado={setVentasContado} clients={clients} creditos={creditos} usuarioActual={usuarioActual} soloVer={soloVer} t={t}/>}
           {screen==="cartera"&&<Cartera creditos={creditos} productos={productos} clients={clients} t={t}/>}
           {screen==="historial"&&<Historial creditos={creditos} productos={productos} ventasContado={ventasContado} clients={clients} t={t}/>}
+          {screen==="seguimiento"&&<PanelSeguimiento creditos={creditos} productos={productos} clients={clients} setCreditos={setCreditos} setProductos={setProductos} t={t}/>}
           {screen==="notas"&&<PanelNotas creditos={creditos} productos={productos} clients={clients} setCreditos={setCreditos} setProductos={setProductos} t={t}/>}
           {screen==="perfiles"&&<PanelPerfiles clients={clients} creditos={creditos} productos={productos} t={t}/>}
           {screen==="alertas"&&<Alertas creditos={creditos} clients={clients} t={t}/>}

@@ -3699,6 +3699,176 @@ const Historial=({creditos,productos,ventasContado=[],clients,t})=>{
 
 // ── PANEL DE NOTAS — solo créditos/ventas activos con notas ──────────────────
 // ── SEGUIMIENTO: clientes que reagendaron su pago ───────────────────────────
+// ── SOLICITUDES (pedidos que llegan desde la página web) ─────────────────────
+const SOL_ESTADOS=[["Nueva","🆕 Nuevas","#3b82f6"],["En contacto","💬 En contacto","#f59e0b"],["Aprobada","✅ Aprobadas","#10b981"],["Rechazada","❌ Rechazadas","#ef4444"],["todas","Todas","#64748b"]];
+const solTelWA=(tel)=>{let d=String(tel||"").replace(/\D/g,"").replace(/^0+/,"");if(!d)return"";if(d.startsWith("54"))return d;return"549"+d;};
+const solFrecTxt=(f)=>f==="mensual"?"mensuales":f==="semanal"?"semanales":f==="quincenal"?"quincenales":(f||"");
+const solHace=(iso)=>{
+  if(!iso)return"";
+  const ms=Date.now()-new Date(iso).getTime();
+  const min=Math.floor(ms/60000);
+  if(min<1)return"recién";
+  if(min<60)return`hace ${min} min`;
+  const h=Math.floor(min/60);
+  if(h<24)return`hace ${h} h`;
+  const d=Math.floor(h/24);
+  return d===1?"ayer":`hace ${d} días`;
+};
+const PanelSolicitudes=({clients,setClients,usuarioActual,setScreen,onCambio,t})=>{
+  const [lista,setLista]=useState([]);
+  const [cargando,setCargando]=useState(true);
+  const [error,setError]=useState("");
+  const [filtro,setFiltro]=useState("Nueva");
+  const [busq,setBusq]=useState("");
+  const [trabajando,setTrabajando]=useState(null);
+  const [creado,setCreado]=useState(null);
+
+  const cargar=async()=>{
+    setCargando(true);setError("");
+    try{
+      const {data,error:e}=await sb.from("solicitudes").select("*").order("id",{ascending:false});
+      if(e)throw e;
+      setLista(data||[]);
+    }catch(e){setError("No se pudieron cargar las solicitudes. Revisá tu conexión e intentá de nuevo.");}
+    setCargando(false);
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(()=>{cargar();},[]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(()=>{if(onCambio)onCambio(lista.filter(s=>(s.estado||"Nueva")==="Nueva").length);},[lista]);
+
+  const estadoDe=(s)=>s.estado||"Nueva";
+  const cambiarEstado=async(s,estado)=>{
+    try{
+      const {error:e}=await sb.from("solicitudes").update({estado}).eq("id",s.id);
+      if(e)throw e;
+      setLista(l=>l.map(x=>x.id===s.id?{...x,estado}:x));
+      return true;
+    }catch(e){alert("No se pudo guardar el cambio. Revisá tu conexión.");return false;}
+  };
+
+  const abrirWA=(s)=>{
+    const n=solTelWA(s.telefono);
+    if(!n){alert("Esta solicitud no tiene un teléfono válido.");return;}
+    const primer=(s.nombre||"").trim().split(/\s+/)[0]||"";
+    const msg=`Hola ${primer}, te escribo de Créditos AR por tu solicitud de ${fmt(s.monto)} en ${s.cuotas} cuotas ${solFrecTxt(s.frecuencia)}. ¿Podemos hablar un momento para completar unos datos?`;
+    window.open(`https://wa.me/${n}?text=${encodeURIComponent(msg)}`,"_blank");
+    if(estadoDe(s)==="Nueva")cambiarEstado(s,"En contacto");
+  };
+
+  const aprobar=async(s)=>{
+    const dni=String(s.dni||"").replace(/\D/g,"");
+    const ya=dni?clients.find(c=>String(c.dni||"").replace(/\D/g,"")===dni):null;
+    if(ya){
+      if(!window.confirm(`Ya existe un cliente con ese DNI: ${ya.nombre} ${ya.apellido}.\n\n¿Marcar la solicitud como aprobada sin crear otro cliente?`))return;
+      if(await cambiarEstado(s,"Aprobada"))setCreado({nombre:`${ya.nombre} ${ya.apellido}`,existente:true});
+      return;
+    }
+    if(!window.confirm(`¿Aprobar a ${s.nombre} y agregarlo como cliente?`))return;
+    setTrabajando(s.id);
+    const partes=String(s.nombre||"").trim().split(/\s+/);
+    const apellido=partes.length>1?partes.pop():"";
+    const nombre=partes.join(" ");
+    const nota=`Solicitud web: ${fmt(s.monto)} en ${s.cuotas} cuotas ${solFrecTxt(s.frecuencia)}${s.cuota_estimada?` de ${fmt(s.cuota_estimada)}`:""}.${s.mensaje?` "${s.mensaje}"`:""}`;
+    const data={nombre,apellido,dni,email:"",tel:s.telefono||"",ciudad:s.localidad||"",provincia:"",estado:"Al día",score:75,ocupacion:s.ocupacion||"",empresa:"",notas:nota,usuario_id:usuarioActual?.id||0,direccion:"",maps_link:""};
+    try{
+      const {data:created,error:e}=await sb.from("clientes").insert(data).select().single();
+      if(e||!created)throw e||new Error("sin datos");
+      setClients(cs=>[...cs,clientFromDB(created)]);
+      await cambiarEstado(s,"Aprobada");
+      setCreado({nombre:`${nombre} ${apellido}`.trim(),existente:false});
+    }catch(e){alert("No se pudo crear el cliente. Revisá tu conexión e intentá de nuevo.");}
+    setTrabajando(null);
+  };
+
+  const rechazar=async(s)=>{
+    if(!window.confirm(`¿Marcar la solicitud de ${s.nombre} como rechazada?`))return;
+    await cambiarEstado(s,"Rechazada");
+  };
+
+  const cuenta=(k)=>k==="todas"?lista.length:lista.filter(s=>estadoDe(s)===k).length;
+  const q=busq.trim().toLowerCase();
+  const qDigits=q.replace(/\D/g,"");
+  const vis=lista.filter(s=>(filtro==="todas"||estadoDe(s)===filtro)&&(!q||(s.nombre||"").toLowerCase().includes(q)||(qDigits&&(String(s.dni||"").includes(qDigits)||String(s.telefono||"").replace(/\D/g,"").includes(qDigits)))||(s.localidad||"").toLowerCase().includes(q)));
+  const colorEstado=(e)=>(SOL_ESTADOS.find(x=>x[0]===e)||[0,0,"#64748b"])[2];
+  const inpBase={padding:"9px 12px",borderRadius:8,border:`1px solid ${t.border}`,background:t.card,color:t.text,fontSize:16,outline:"none",boxSizing:"border-box",fontFamily:"inherit"};
+  const dato=(lab,val)=>val?<div style={{minWidth:110}}><div style={{fontSize:10,color:t.sub,fontWeight:700,textTransform:"uppercase"}}>{lab}</div><div style={{fontSize:13,color:t.text,fontWeight:600,wordBreak:"break-word"}}>{val}</div></div>:null;
+
+  return(
+    <div>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:12,flexWrap:"wrap",marginBottom:16}}>
+        <div>
+          <h1 style={{fontSize:22,fontWeight:800,color:t.text,margin:"0 0 4px"}}>📥 Solicitudes</h1>
+          <p style={{color:t.sub,margin:0,fontSize:13}}>Pedidos de crédito que llegan desde tu página web. Escribile por WhatsApp y, si lo aprobás, lo agregás como cliente.</p>
+        </div>
+        <button onClick={cargar} disabled={cargando} style={{background:t.card,color:t.text,border:`1px solid ${t.border}`,borderRadius:10,padding:"10px 16px",fontSize:13,fontWeight:700,cursor:"pointer",minHeight:40}}>{cargando?"Cargando…":"↻ Actualizar"}</button>
+      </div>
+
+      {creado&&(
+        <div style={{background:"#10b98118",border:"1px solid #10b98150",borderRadius:12,padding:"14px 16px",marginBottom:14,display:"flex",gap:12,alignItems:"center",flexWrap:"wrap"}}>
+          <div style={{flex:1,minWidth:200,fontSize:14,color:t.text}}>✅ <strong>{creado.nombre}</strong> {creado.existente?"ya era cliente. Solicitud aprobada.":"ya es cliente y quedó guardado en Clientes."}</div>
+          <button onClick={()=>setScreen("creditos")} style={{background:"#10b981",color:"#fff",border:"none",borderRadius:8,padding:"9px 14px",fontSize:13,fontWeight:700,cursor:"pointer",minHeight:38}}>Crear su crédito</button>
+          <button onClick={()=>setScreen("clientes")} style={{background:t.card,color:t.text,border:`1px solid ${t.border}`,borderRadius:8,padding:"9px 14px",fontSize:13,fontWeight:700,cursor:"pointer",minHeight:38}}>Ver clientes</button>
+          <button onClick={()=>setCreado(null)} aria-label="Cerrar" style={{background:"none",border:"none",color:t.sub,fontSize:20,cursor:"pointer"}}>×</button>
+        </div>
+      )}
+
+      <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:14}}>
+        {SOL_ESTADOS.map(([id,lab,col])=>(
+          <button key={id} onClick={()=>setFiltro(id)} style={{background:filtro===id?col:t.card,color:filtro===id?"#fff":t.text,border:`1px solid ${filtro===id?col:t.border}`,borderRadius:20,padding:"8px 14px",fontSize:12,fontWeight:700,cursor:"pointer",minHeight:36}}>{lab} · {cuenta(id)}</button>
+        ))}
+      </div>
+
+      <div style={{position:"relative",marginBottom:16,maxWidth:420}}>
+        <input value={busq} onChange={e=>setBusq(e.target.value)} placeholder="Buscar por nombre, DNI o teléfono..." style={{...inpBase,width:"100%",paddingLeft:40}}/>
+        <span style={{position:"absolute",left:13,top:"50%",transform:"translateY(-50%)",color:t.sub}}><Icon name="search" size={16}/></span>
+      </div>
+
+      {error&&<div style={{background:"#ef444418",border:"1px solid #ef444450",color:t.text,borderRadius:12,padding:"12px 16px",marginBottom:14,fontSize:13}}>{error}</div>}
+
+      {!error&&vis.length===0?(
+        <div style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,padding:"44px 20px",textAlign:"center"}}>
+          <div style={{fontSize:42,marginBottom:10}}>📭</div>
+          <div style={{fontSize:15,fontWeight:700,color:t.text,marginBottom:4}}>{cargando?"Cargando solicitudes…":lista.length===0?"Todavía no llegaron solicitudes":"Sin resultados"}</div>
+          <div style={{fontSize:13,color:t.sub,maxWidth:380,margin:"0 auto"}}>{lista.length===0?"Cuando alguien complete el formulario de tu página web, aparece acá.":"Probá con otro filtro o búsqueda."}</div>
+        </div>
+      ):<div style={{display:"grid",gap:12}}>
+        {vis.map(s=>{
+          const est=estadoDe(s);const col=colorEstado(est);
+          const cerrada=est==="Aprobada"||est==="Rechazada";
+          return(
+            <div key={s.id} style={{background:t.card,border:`1px solid ${t.border}`,borderLeft:`4px solid ${col}`,borderRadius:14,padding:"14px 16px"}}>
+              <div style={{display:"flex",justifyContent:"space-between",gap:10,alignItems:"flex-start",flexWrap:"wrap"}}>
+                <div>
+                  <div style={{fontSize:16,fontWeight:800,color:t.text}}>{s.nombre}</div>
+                  <div style={{fontSize:12,color:t.sub}}>{solHace(s.created_at)}</div>
+                </div>
+                <span style={{background:col+"22",color:col,borderRadius:20,padding:"4px 12px",fontSize:12,fontWeight:700}}>{est}</span>
+              </div>
+              <div style={{display:"flex",gap:"10px 18px",flexWrap:"wrap",margin:"12px 0"}}>
+                {dato("Pide",fmt(s.monto))}
+                {dato("Plan",`${s.cuotas} cuotas ${solFrecTxt(s.frecuencia)}`)}
+                {dato("Cuota estimada",s.cuota_estimada?fmt(s.cuota_estimada):"")}
+                {dato("DNI",s.dni)}
+                {dato("WhatsApp",s.telefono)}
+                {dato("Localidad",s.localidad)}
+                {dato("Ocupación",s.ocupacion)}
+              </div>
+              {s.mensaje&&<div style={{fontSize:13,color:t.text,background:t.bg,borderRadius:8,padding:"8px 12px",marginBottom:12}}>💬 {s.mensaje}</div>}
+              <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+                <button onClick={()=>abrirWA(s)} style={{background:"#25D366",color:"#053d1c",border:"none",borderRadius:8,padding:"9px 14px",fontSize:13,fontWeight:700,cursor:"pointer",minHeight:38}}>💬 WhatsApp</button>
+                {!cerrada&&<button onClick={()=>aprobar(s)} disabled={trabajando===s.id} style={{background:"#10b981",color:"#fff",border:"none",borderRadius:8,padding:"9px 14px",fontSize:13,fontWeight:700,cursor:"pointer",minHeight:38}}>{trabajando===s.id?"Creando…":"✅ Aprobar y crear cliente"}</button>}
+                {!cerrada&&<button onClick={()=>rechazar(s)} style={{background:t.card,color:"#ef4444",border:"1px solid #ef444460",borderRadius:8,padding:"9px 14px",fontSize:13,fontWeight:700,cursor:"pointer",minHeight:38}}>❌ Rechazar</button>}
+                {est==="Rechazada"&&<button onClick={()=>cambiarEstado(s,"Nueva")} style={{background:t.card,color:t.text,border:`1px solid ${t.border}`,borderRadius:8,padding:"9px 14px",fontSize:13,fontWeight:700,cursor:"pointer",minHeight:38}}>↩ Reabrir</button>}
+              </div>
+            </div>
+          );
+        })}
+      </div>}
+    </div>
+  );
+};
+
 const PanelSeguimiento=({creditos,productos,clients,setCreditos,setProductos,t})=>{
   const [filtro,setFiltro]=useState("todos");
   const [busq,setBusq]=useState("");
@@ -4358,6 +4528,7 @@ export default function App(){
   const [colaPendiente,setColaPendiente]=useState(0);
   const [sincronizando,setSincronizando]=useState(false);
   const [mostrarBannerSync,setMostrarBannerSync]=useState(false);
+  const [solNuevas,setSolNuevas]=useState(0);
   // Detección automática de celular + toggle manual
   const [mobile,setMobile]=useState(()=>{
     if(typeof window==="undefined")return false;
@@ -4374,6 +4545,23 @@ export default function App(){
       return()=>clearTimeout(timer);
     }
   },[loggedIn,mobile,usuarioActual]);
+
+  // Contador de solicitudes nuevas de la página web (solo admin)
+  useEffect(()=>{
+    const esAdm=usuarioActual?.rol==="admin"||usuarioActual?.user==="andres";
+    if(!loggedIn||!esAdm)return;
+    let vivo=true;
+    const contar=async()=>{
+      if(!navigator.onLine)return;
+      try{
+        const {count}=await sb.from("solicitudes").select("id",{count:"exact",head:true}).or("estado.eq.Nueva,estado.is.null");
+        if(vivo&&typeof count==="number")setSolNuevas(count);
+      }catch(e){}
+    };
+    contar();
+    const iv=setInterval(contar,120000);
+    return()=>{vivo=false;clearInterval(iv);};
+  },[loggedIn,usuarioActual]);
 
   // Registrar Service Worker
   useEffect(()=>{
@@ -4627,6 +4815,7 @@ export default function App(){
     {id:"cartera",label:"Cartera",icon:"cartera"},
     {id:"historial",label:"Historial",icon:"calendar"},
     {id:"seguimiento",label:"Seguimiento",icon:"alert"},
+    ...(esAdmin?[{id:"solicitudes",label:solNuevas>0?`Solicitudes (${solNuevas})`:"Solicitudes",icon:"users"}]:[]),
     {id:"notas",label:"Notas",icon:"edit"},
     {id:"perfiles",label:"Calificación",icon:"users"},
     {id:"alertas",label:"Alertas",icon:"alert"},
@@ -4860,6 +5049,7 @@ export default function App(){
           {screen==="productos"&&<Productos productos={productos} setProductos={setProductos} ventasContado={ventasContado} setVentasContado={setVentasContado} clients={clients} creditos={creditos} usuarioActual={usuarioActual} soloVer={soloVer} t={t}/>}
           {screen==="cartera"&&<Cartera creditos={creditos} productos={productos} clients={clients} t={t}/>}
           {screen==="historial"&&<Historial creditos={creditos} productos={productos} ventasContado={ventasContado} clients={clients} t={t}/>}
+          {screen==="solicitudes"&&esAdmin&&<PanelSolicitudes clients={clients} setClients={setClients} usuarioActual={usuarioActual} setScreen={setScreen} onCambio={setSolNuevas} t={t}/>}
           {screen==="seguimiento"&&<PanelSeguimiento creditos={creditos} productos={productos} clients={clients} setCreditos={setCreditos} setProductos={setProductos} t={t}/>}
           {screen==="notas"&&<PanelNotas creditos={creditos} productos={productos} clients={clients} setCreditos={setCreditos} setProductos={setProductos} t={t}/>}
           {screen==="perfiles"&&<PanelPerfiles clients={clients} creditos={creditos} productos={productos} t={t}/>}
@@ -4932,6 +5122,7 @@ export default function App(){
               {[
                 {label:"Historial",icon:"📅",action:()=>{setScreen("historial");setFabOpen(false);}},
                 {label:"Seguimiento",icon:"🔔",action:()=>{setScreen("seguimiento");setFabOpen(false);}},
+                ...(esAdmin?[{label:solNuevas>0?`Solicitudes (${solNuevas})`:"Solicitudes",icon:"📥",action:()=>{setScreen("solicitudes");setFabOpen(false);}}]:[]),
                 {label:"Notas",icon:"📝",action:()=>{setScreen("notas");setFabOpen(false);}},
                 {label:"Calificación",icon:"⭐",action:()=>{setScreen("perfiles");setFabOpen(false);}},
                 {label:"Presupuesto",icon:"🧮",action:()=>{setScreen("presupuesto");setFabOpen(false);}},
@@ -5048,6 +5239,7 @@ export default function App(){
           {screen==="productos"&&<Productos productos={productos} setProductos={setProductos} ventasContado={ventasContado} setVentasContado={setVentasContado} clients={clients} creditos={creditos} usuarioActual={usuarioActual} soloVer={soloVer} t={t}/>}
           {screen==="cartera"&&<Cartera creditos={creditos} productos={productos} clients={clients} t={t}/>}
           {screen==="historial"&&<Historial creditos={creditos} productos={productos} ventasContado={ventasContado} clients={clients} t={t}/>}
+          {screen==="solicitudes"&&esAdmin&&<PanelSolicitudes clients={clients} setClients={setClients} usuarioActual={usuarioActual} setScreen={setScreen} onCambio={setSolNuevas} t={t}/>}
           {screen==="seguimiento"&&<PanelSeguimiento creditos={creditos} productos={productos} clients={clients} setCreditos={setCreditos} setProductos={setProductos} t={t}/>}
           {screen==="notas"&&<PanelNotas creditos={creditos} productos={productos} clients={clients} setCreditos={setCreditos} setProductos={setProductos} t={t}/>}
           {screen==="perfiles"&&<PanelPerfiles clients={clients} creditos={creditos} productos={productos} t={t}/>}

@@ -2472,7 +2472,7 @@ const Dashboard=({clients,creditos,setCreditos,productos,setProductos,ventasCont
   );
 };
 
-const Clientes=({clients,setClients,creditos,setCreditos,productos,usuarioActual,soloVer=false,t})=>{
+const Clientes=({clients,setClients,creditos,setCreditos,productos,usuarioActual,soloVer=false,prefill=null,onPrefillUsado,t})=>{
   const [search,setSearch]=useState("");
   const [filtro,setFiltro]=useState("Todos");
   const [modal,setModal]=useState(false);
@@ -2483,6 +2483,16 @@ const Clientes=({clients,setClients,creditos,setCreditos,productos,usuarioActual
   const dniRef=useRef();
   const EF={nombre:"",apellido:"",dni:"",email:"",tel:"",ciudad:"",provincia:"",estado:"Al día",sueldo:"",ocupacion:"",empresa:"",estadoCivil:"Soltero/a",nacimiento:"",score:75,notas:"",direccion:"",mapsLink:""};
   const [form,setForm]=useState(EF);
+  // Si viene de una solicitud aprobada: abre "Nuevo cliente" con los datos cargados
+  useEffect(()=>{
+    if(prefill){
+      setSel(null);
+      setForm({...EF,...prefill});
+      setModal(true);
+      if(onPrefillUsado)onPrefillUsado();
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[prefill]);
   const filtered=clients.filter(c=>{const q=search.toLowerCase();return(c.nombre.toLowerCase().includes(q)||c.apellido.toLowerCase().includes(q)||(c.dni||"").includes(q))&&(filtro==="Todos"||c.estado===filtro);});
   const openEdit=(c,e)=>{if(e)e.stopPropagation();setSel(c);setForm({...EF,...c});setModal(true);};
 
@@ -2534,7 +2544,10 @@ Si no encontrás algún dato dejalo vacío. El DNI son solo los números sin pun
       if(updated)setClients(cs=>cs.map(c=>c.id===sel.id?clientFromDB(updated):c));
     } else {
       const {data:created}=await sb.from("clientes").insert(data).select().single();
-      if(created)setClients(cs=>[...cs,clientFromDB(created)]);
+      if(created){
+        setClients(cs=>[...cs,clientFromDB(created)]);
+        if(form._solId){try{await sb.from("solicitudes").update({estado:"Aprobada"}).eq("id",form._solId);}catch(e){}}
+      }
     }
     setLoading(false);setModal(false);
   };
@@ -3714,14 +3727,13 @@ const solHace=(iso)=>{
   const d=Math.floor(h/24);
   return d===1?"ayer":`hace ${d} días`;
 };
-const PanelSolicitudes=({clients,setClients,usuarioActual,setScreen,onCambio,t})=>{
+const PanelSolicitudes=({clients,setClients,usuarioActual,setScreen,onCambio,onAprobar,t})=>{
   const [lista,setLista]=useState([]);
   const [cargando,setCargando]=useState(true);
   const [error,setError]=useState("");
   const [filtro,setFiltro]=useState("Nueva");
   const [busq,setBusq]=useState("");
-  const [trabajando,setTrabajando]=useState(null);
-  const [creado,setCreado]=useState(null);
+    const [creado,setCreado]=useState(null);
 
   const cargar=async()=>{
     setCargando(true);setError("");
@@ -3764,21 +3776,12 @@ const PanelSolicitudes=({clients,setClients,usuarioActual,setScreen,onCambio,t})
       if(await cambiarEstado(s,"Aprobada"))setCreado({nombre:`${ya.nombre} ${ya.apellido}`,existente:true});
       return;
     }
-    if(!window.confirm(`¿Aprobar a ${s.nombre} y agregarlo como cliente?`))return;
-    setTrabajando(s.id);
     const partes=String(s.nombre||"").trim().split(/\s+/);
     const apellido=partes.length>1?partes.pop():"";
     const nombre=partes.join(" ");
     const nota=`Solicitud web: ${fmt(s.monto)} en ${s.cuotas} cuotas ${solFrecTxt(s.frecuencia)}${s.cuota_estimada?` de ${fmt(s.cuota_estimada)}`:""}.${s.mensaje?` "${s.mensaje}"`:""}`;
-    const data={nombre,apellido,dni,email:"",tel:s.telefono||"",ciudad:s.localidad||"",provincia:"",estado:"Al día",score:75,ocupacion:s.ocupacion||"",empresa:"",notas:nota,usuario_id:usuarioActual?.id||0,direccion:"",maps_link:""};
-    try{
-      const {data:created,error:e}=await sb.from("clientes").insert(data).select().single();
-      if(e||!created)throw e||new Error("sin datos");
-      setClients(cs=>[...cs,clientFromDB(created)]);
-      await cambiarEstado(s,"Aprobada");
-      setCreado({nombre:`${nombre} ${apellido}`.trim(),existente:false});
-    }catch(e){alert("No se pudo crear el cliente. Revisá tu conexión e intentá de nuevo.");}
-    setTrabajando(null);
+    // Abre la ficha de "Nuevo cliente" con los datos cargados, para revisarlos y editarlos antes de guardar
+    onAprobar({_solId:s.id,nombre,apellido,dni,tel:s.telefono||"",ciudad:s.localidad||"",ocupacion:s.ocupacion||"",notas:nota});
   };
 
   const rechazar=async(s)=>{
@@ -3799,7 +3802,7 @@ const PanelSolicitudes=({clients,setClients,usuarioActual,setScreen,onCambio,t})
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:12,flexWrap:"wrap",marginBottom:16}}>
         <div>
           <h1 style={{fontSize:22,fontWeight:800,color:t.text,margin:"0 0 4px"}}>📥 Solicitudes</h1>
-          <p style={{color:t.sub,margin:0,fontSize:13}}>Pedidos de crédito que llegan desde tu página web. Escribile por WhatsApp y, si lo aprobás, lo agregás como cliente.</p>
+          <p style={{color:t.sub,margin:0,fontSize:13}}>Pedidos de crédito que llegan desde tu página web. Escribile por WhatsApp y, si lo aprobás, se abre su ficha de cliente con los datos cargados para que los revises.</p>
         </div>
         <button onClick={cargar} disabled={cargando} style={{background:t.card,color:t.text,border:`1px solid ${t.border}`,borderRadius:10,padding:"10px 16px",fontSize:13,fontWeight:700,cursor:"pointer",minHeight:40}}>{cargando?"Cargando…":"↻ Actualizar"}</button>
       </div>
@@ -3857,7 +3860,7 @@ const PanelSolicitudes=({clients,setClients,usuarioActual,setScreen,onCambio,t})
               {s.mensaje&&<div style={{fontSize:13,color:t.text,background:t.bg,borderRadius:8,padding:"8px 12px",marginBottom:12}}>💬 {s.mensaje}</div>}
               <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
                 <button onClick={()=>abrirWA(s)} style={{background:"#25D366",color:"#053d1c",border:"none",borderRadius:8,padding:"9px 14px",fontSize:13,fontWeight:700,cursor:"pointer",minHeight:38}}>💬 WhatsApp</button>
-                {!cerrada&&<button onClick={()=>aprobar(s)} disabled={trabajando===s.id} style={{background:"#10b981",color:"#fff",border:"none",borderRadius:8,padding:"9px 14px",fontSize:13,fontWeight:700,cursor:"pointer",minHeight:38}}>{trabajando===s.id?"Creando…":"✅ Aprobar y crear cliente"}</button>}
+                {!cerrada&&<button onClick={()=>aprobar(s)} style={{background:"#10b981",color:"#fff",border:"none",borderRadius:8,padding:"9px 14px",fontSize:13,fontWeight:700,cursor:"pointer",minHeight:38}}>✅ Aprobar y completar ficha</button>}
                 {!cerrada&&<button onClick={()=>rechazar(s)} style={{background:t.card,color:"#ef4444",border:"1px solid #ef444460",borderRadius:8,padding:"9px 14px",fontSize:13,fontWeight:700,cursor:"pointer",minHeight:38}}>❌ Rechazar</button>}
                 {est==="Rechazada"&&<button onClick={()=>cambiarEstado(s,"Nueva")} style={{background:t.card,color:t.text,border:`1px solid ${t.border}`,borderRadius:8,padding:"9px 14px",fontSize:13,fontWeight:700,cursor:"pointer",minHeight:38}}>↩ Reabrir</button>}
               </div>
@@ -4529,6 +4532,7 @@ export default function App(){
   const [sincronizando,setSincronizando]=useState(false);
   const [mostrarBannerSync,setMostrarBannerSync]=useState(false);
   const [solNuevas,setSolNuevas]=useState(0);
+  const [prefillCliente,setPrefillCliente]=useState(null);
   // Detección automática de celular + toggle manual
   const [mobile,setMobile]=useState(()=>{
     if(typeof window==="undefined")return false;
@@ -5044,12 +5048,12 @@ export default function App(){
           })()}
 
           {screen==="dashboard"&&<Dashboard clients={clients} creditos={creditos} setCreditos={setCreditos} productos={productos} setProductos={setProductos} ventasContado={ventasContado} t={t}/>}
-          {screen==="clientes"&&<Clientes clients={clients} setClients={setClients} creditos={creditos} setCreditos={setCreditos} productos={productos} usuarioActual={usuarioActual} soloVer={soloVer} t={t}/>}
+          {screen==="clientes"&&<Clientes clients={clients} setClients={setClients} creditos={creditos} setCreditos={setCreditos} productos={productos} usuarioActual={usuarioActual} soloVer={soloVer} prefill={prefillCliente} onPrefillUsado={()=>setPrefillCliente(null)} t={t}/>}
           {screen==="creditos"&&<Creditos creditos={creditos} setCreditos={setCreditos} clients={clients} productos={productos} usuarioActual={usuarioActual} soloVer={soloVer} t={t}/>}
           {screen==="productos"&&<Productos productos={productos} setProductos={setProductos} ventasContado={ventasContado} setVentasContado={setVentasContado} clients={clients} creditos={creditos} usuarioActual={usuarioActual} soloVer={soloVer} t={t}/>}
           {screen==="cartera"&&<Cartera creditos={creditos} productos={productos} clients={clients} t={t}/>}
           {screen==="historial"&&<Historial creditos={creditos} productos={productos} ventasContado={ventasContado} clients={clients} t={t}/>}
-          {screen==="solicitudes"&&esAdmin&&<PanelSolicitudes clients={clients} setClients={setClients} usuarioActual={usuarioActual} setScreen={setScreen} onCambio={setSolNuevas} t={t}/>}
+          {screen==="solicitudes"&&esAdmin&&<PanelSolicitudes clients={clients} setClients={setClients} usuarioActual={usuarioActual} setScreen={setScreen} onCambio={setSolNuevas} onAprobar={(f)=>{setPrefillCliente(f);setScreen("clientes");}} t={t}/>}
           {screen==="seguimiento"&&<PanelSeguimiento creditos={creditos} productos={productos} clients={clients} setCreditos={setCreditos} setProductos={setProductos} t={t}/>}
           {screen==="notas"&&<PanelNotas creditos={creditos} productos={productos} clients={clients} setCreditos={setCreditos} setProductos={setProductos} t={t}/>}
           {screen==="perfiles"&&<PanelPerfiles clients={clients} creditos={creditos} productos={productos} t={t}/>}
@@ -5234,12 +5238,12 @@ export default function App(){
         </header>
         <main style={{flex:1,padding:"26px",overflowY:"auto"}}>
           {screen==="dashboard"&&<Dashboard clients={clients} creditos={creditos} setCreditos={setCreditos} productos={productos} setProductos={setProductos} ventasContado={ventasContado} t={t}/>}
-          {screen==="clientes"&&<Clientes clients={clients} setClients={setClients} creditos={creditos} setCreditos={setCreditos} productos={productos} usuarioActual={usuarioActual} soloVer={soloVer} t={t}/>}
+          {screen==="clientes"&&<Clientes clients={clients} setClients={setClients} creditos={creditos} setCreditos={setCreditos} productos={productos} usuarioActual={usuarioActual} soloVer={soloVer} prefill={prefillCliente} onPrefillUsado={()=>setPrefillCliente(null)} t={t}/>}
           {screen==="creditos"&&<Creditos creditos={creditos} setCreditos={setCreditos} clients={clients} productos={productos} usuarioActual={usuarioActual} soloVer={soloVer} t={t}/>}
           {screen==="productos"&&<Productos productos={productos} setProductos={setProductos} ventasContado={ventasContado} setVentasContado={setVentasContado} clients={clients} creditos={creditos} usuarioActual={usuarioActual} soloVer={soloVer} t={t}/>}
           {screen==="cartera"&&<Cartera creditos={creditos} productos={productos} clients={clients} t={t}/>}
           {screen==="historial"&&<Historial creditos={creditos} productos={productos} ventasContado={ventasContado} clients={clients} t={t}/>}
-          {screen==="solicitudes"&&esAdmin&&<PanelSolicitudes clients={clients} setClients={setClients} usuarioActual={usuarioActual} setScreen={setScreen} onCambio={setSolNuevas} t={t}/>}
+          {screen==="solicitudes"&&esAdmin&&<PanelSolicitudes clients={clients} setClients={setClients} usuarioActual={usuarioActual} setScreen={setScreen} onCambio={setSolNuevas} onAprobar={(f)=>{setPrefillCliente(f);setScreen("clientes");}} t={t}/>}
           {screen==="seguimiento"&&<PanelSeguimiento creditos={creditos} productos={productos} clients={clients} setCreditos={setCreditos} setProductos={setProductos} t={t}/>}
           {screen==="notas"&&<PanelNotas creditos={creditos} productos={productos} clients={clients} setCreditos={setCreditos} setProductos={setProductos} t={t}/>}
           {screen==="perfiles"&&<PanelPerfiles clients={clients} creditos={creditos} productos={productos} t={t}/>}

@@ -69,7 +69,7 @@ const crearDetalleCuotasDesde=(primerPago,frecuencia,cantCuotas)=>{
 // Helpers para convertir entre snake_case (Supabase) y camelCase (App)
 const clientFromDB=(r)=>({id:r.id,nombre:r.nombre,apellido:r.apellido,dni:r.dni||"",email:r.email||"",tel:r.tel||"",ciudad:r.ciudad||"",provincia:r.provincia||"",estado:r.estado||"Al día",score:r.score||75,sueldo:r.sueldo||"",ocupacion:r.ocupacion||"",empresa:r.empresa||"",estadoCivil:r.estado_civil||"",nacimiento:r.nacimiento||"",notas:r.notas||"",usuarioId:r.usuario_id||0,dniFrenteUrl:r.dni_frente||"",dniDorsoUrl:r.dni_dorso||"",direccion:r.direccion||"",mapsLink:r.maps_link||""});
 const creditoFromDB=(r)=>({id:r.id,clienteId:r.cliente_id,clienteNombre:r.cliente_nombre,monto:r.monto,totalCobrar:r.total_cobrar,ganancia:r.ganancia,cuotas:r.cuotas,cuotasPagadas:r.cuotas_pagadas||0,valorCuota:r.valor_cuota,saldoCobrado:r.saldo_cobrado||0,saldoPendiente:r.saldo_pendiente,frecuencia:r.frecuencia,fechaOtorg:r.fecha_otorg,proximoPago:r.proximo_pago,estado:r.estado,comentarios:r.comentarios||"",historial:r.historial||[],detalleCuotas:r.detalle_cuotas||[],usuarioId:r.usuario_id||0,pagareUrl:r.pagare_url||""});
-const productoFromDB=(r)=>({id:r.id,clienteId:r.cliente_id,clienteNombre:r.cliente_nombre,producto:r.producto,inversion:r.inversion,precioFinanciado:r.precio_financiado,ganancia:r.ganancia,cuotas:r.cuotas,cuotasPagadas:r.cuotas_pagadas||0,saldoCobrado:r.saldo_cobrado||0,saldoPendiente:r.saldo_pendiente||r.precio_financiado||0,valorCuota:r.valor_cuota||Math.round((r.precio_financiado||0)/(r.cuotas||1)),estado:r.estado,frecuencia:r.frecuencia,usuarioId:r.usuario_id||0,detalleCuotas:r.detalle_cuotas||[],fechaOtorg:r.fecha_otorg||"",proximoPago:r.proximo_pago||"",entrega:r.entrega||0,comentarios:r.comentarios||""});
+const productoFromDB=(r)=>({id:r.id,clienteId:r.cliente_id,clienteNombre:r.cliente_nombre,producto:r.producto,inversion:r.inversion,precioFinanciado:r.precio_financiado,ganancia:r.ganancia,cuotas:r.cuotas,cuotasPagadas:r.cuotas_pagadas||0,saldoCobrado:r.saldo_cobrado||0,saldoPendiente:r.saldo_pendiente||r.precio_financiado||0,valorCuota:r.valor_cuota||Math.round((r.precio_financiado||0)/(r.cuotas||1)),estado:r.estado,frecuencia:r.frecuencia,usuarioId:r.usuario_id||0,detalleCuotas:r.detalle_cuotas||[],fechaOtorg:r.fecha_otorg||"",proximoPago:r.proximo_pago||"",entrega:r.entrega||0,comentarios:r.comentarios||"",historial:r.historial||[]});
 
 // ── PDF ENGINE ────────────────────────────────────────────────────────────────
 const abrirPDF=(html,nombre)=>{
@@ -3247,6 +3247,83 @@ const Creditos=({creditos,setCreditos,clients,productos=[],usuarioActual,soloVer
     </div>
   );
 };
+// ── REFINANCIAR VENTA (productos) — misma lógica que en Créditos ──────────────
+const refiCalcProducto=(item,f)=>{
+  const saldo=item.saldoPendiente||0;
+  const interesN=+f.interes||0;
+  const cuotasN=+f.cuotas||1;
+  const nuevoTotal=Math.round(saldo+saldo*(interesN/100));
+  const nuevoVC=Math.round(nuevoTotal/cuotasN);
+  const refiPrevia=(item.historial||[]).find(h=>h.tipo==="refinanciacion");
+  const capitalReal=refiPrevia?.capitalOriginal||item.inversion||saldo;
+  return{saldo,interesN,cuotasN,nuevoTotal,nuevoVC,capitalReal,gananciaTotal:nuevoTotal-capitalReal};
+};
+const ModalRefinanciarProducto=({item,loading,onClose,onConfirm,t})=>{
+  const hoyISO=new Date().toISOString().slice(0,10);
+  const [f,setF]=useState({interes:"25",cuotas:"4",frecuencia:item.frecuencia||"Mensual",primerPago:generarFechasCuotas(hoyISO,item.frecuencia||"Mensual",1)[0]||""});
+  const r=refiCalcProducto(item,f);
+  const lab={display:"block",fontSize:11,fontWeight:700,color:t.sub,marginBottom:6,textTransform:"uppercase"};
+  const inp={width:"100%",padding:"9px 12px",borderRadius:8,border:`1px solid ${t.inputBorder}`,background:t.input,color:t.text,fontSize:14,outline:"none",boxSizing:"border-box"};
+  const chip=(on)=>({padding:"6px 12px",borderRadius:7,border:`1px solid ${on?"#8b5cf6":t.border}`,background:on?"#8b5cf6":"transparent",color:on?"#fff":t.sub,fontWeight:600,fontSize:12,cursor:"pointer"});
+  return(
+    <div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.6)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:1000,padding:16}}>
+      <div onClick={e=>e.stopPropagation()} className="cc-modal" style={{background:t.card,borderRadius:16,padding:"24px 26px",width:"94%",maxWidth:460,maxHeight:"88vh",overflowY:"auto",border:`1px solid ${t.border}`,boxShadow:"0 24px 64px rgba(0,0,0,0.4)"}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:16}}>
+          <div>
+            <h3 style={{margin:"0 0 3px",fontSize:18,fontWeight:800,color:t.text}}>🔄 Refinanciar deuda</h3>
+            <p style={{margin:0,fontSize:13,color:t.sub}}>{item.clienteNombre} · {item.producto}</p>
+          </div>
+          <button onClick={onClose} style={{background:"none",border:"none",cursor:"pointer",color:t.sub,padding:4}}><Icon name="close" size={18}/></button>
+        </div>
+        <div style={{background:"#8b5cf610",border:"1px solid #8b5cf630",borderRadius:10,padding:"12px 14px",marginBottom:16}}>
+          <div style={{fontSize:11,color:"#8b5cf6",fontWeight:700,textTransform:"uppercase",marginBottom:3}}>Saldo actual a refinanciar</div>
+          <div style={{fontSize:24,fontWeight:900,color:t.text}}>{fmt(r.saldo)}</div>
+        </div>
+        <div style={{marginBottom:14}}>
+          <label style={lab}>Nuevo interés (%)</label>
+          <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:8}}>
+            {["10","15","20","25","30","40"].map(p=><button key={p} onClick={()=>setF(x=>({...x,interes:p}))} style={chip(f.interes===p)}>{p}%</button>)}
+          </div>
+          <input type="number" value={f.interes} onChange={e=>setF(x=>({...x,interes:e.target.value}))} style={inp}/>
+        </div>
+        <div style={{marginBottom:14}}>
+          <label style={lab}>Cantidad de cuotas</label>
+          <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:8}}>
+            {["1","2","3","4","6","8","12"].map(cu=><button key={cu} onClick={()=>setF(x=>({...x,cuotas:cu}))} style={chip(f.cuotas===cu)}>{cu}</button>)}
+          </div>
+          <input type="number" value={f.cuotas} onChange={e=>setF(x=>({...x,cuotas:e.target.value}))} style={inp}/>
+        </div>
+        <div style={{marginBottom:14}}>
+          <label style={lab}>Frecuencia</label>
+          <div style={{display:"flex",gap:8}}>
+            {["Semanal","Quincenal","Mensual"].map(fr=>(
+              <button key={fr} onClick={()=>setF(x=>({...x,frecuencia:fr,primerPago:generarFechasCuotas(hoyISO,fr,1)[0]||""}))} style={{flex:1,padding:"9px 6px",borderRadius:8,border:`1px solid ${f.frecuencia===fr?"#8b5cf6":t.border}`,background:f.frecuencia===fr?"#8b5cf615":"transparent",color:f.frecuencia===fr?"#8b5cf6":t.sub,fontWeight:f.frecuencia===fr?700:500,fontSize:12,cursor:"pointer"}}>{fr}</button>
+            ))}
+          </div>
+        </div>
+        <div style={{marginBottom:16}}>
+          <label style={lab}>Fecha 1° cobro</label>
+          <input type="date" value={f.primerPago} onChange={e=>setF(x=>({...x,primerPago:e.target.value}))} style={inp}/>
+        </div>
+        <div style={{background:t.bg,borderRadius:10,padding:"14px 16px",marginBottom:16,border:`1px solid ${t.border}`}}>
+          <div style={{fontSize:11,color:t.sub,fontWeight:700,textTransform:"uppercase",marginBottom:8}}>Nueva venta refinanciada</div>
+          <div style={{display:"flex",justifyContent:"space-between",marginBottom:5}}><span style={{fontSize:13,color:t.sub}}>Inversión real</span><span style={{fontSize:14,fontWeight:700,color:t.text}}>{fmt(r.capitalReal)}</span></div>
+          <div style={{display:"flex",justifyContent:"space-between",marginBottom:5}}><span style={{fontSize:13,color:t.sub}}>Total a cobrar</span><span style={{fontSize:15,fontWeight:800,color:t.text}}>{fmt(r.nuevoTotal)}</span></div>
+          <div style={{display:"flex",justifyContent:"space-between",marginBottom:5}}><span style={{fontSize:13,color:t.sub}}>Valor por cuota</span><span style={{fontSize:15,fontWeight:800,color:"#10b981"}}>{fmt(r.nuevoVC)}</span></div>
+          <div style={{display:"flex",justifyContent:"space-between",paddingTop:6,borderTop:`1px solid ${t.border}`}}><span style={{fontSize:13,color:t.sub,fontWeight:700}}>Tu ganancia total</span><span style={{fontSize:16,fontWeight:900,color:"#8b5cf6"}}>{fmt(r.gananciaTotal)}</span></div>
+        </div>
+        <div style={{background:"#fef3c7",borderRadius:8,padding:"10px 12px",fontSize:11,color:"#92400e",marginBottom:16}}>
+          ⚠️ La venta anterior quedará marcada como <strong>Refinanciada</strong> y no contará en las métricas. La nueva arranca limpia.
+        </div>
+        <div style={{display:"flex",gap:10}}>
+          <button onClick={onClose} style={{flex:1,background:"none",border:`1px solid ${t.border}`,color:t.sub,borderRadius:10,padding:"12px",fontWeight:700,fontSize:14,cursor:"pointer"}}>Cancelar</button>
+          <button onClick={()=>onConfirm(f)} disabled={loading} style={{flex:2,background:"#8b5cf6",color:"#fff",border:"none",borderRadius:10,padding:"12px",fontWeight:800,fontSize:14,cursor:"pointer"}}>{loading?"Procesando...":"🔄 Confirmar refinanciación"}</button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const Productos=({productos,setProductos,ventasContado,setVentasContado,clients,creditos=[],usuarioActual,soloVer=false,t})=>{
   const [modal,setModal]=useState(false);
   const [modalContado,setModalContado]=useState(false);
@@ -3258,6 +3335,7 @@ const Productos=({productos,setProductos,ventasContado,setVentasContado,clients,
   const [loading,setLoading]=useState(false);
   const [searchProd,setSearchProd]=useState("");
   const [filtroEstProd,setFiltroEstProd]=useState("Todos");
+  const [refiItem,setRefiItem]=useState(null);
   const EF={clienteId:"",producto:"",inversion:"",precioFinanciado:"",cuotas:"",frecuencia:"Mensual",estado:"Activo",fechaOtorg:new Date().toISOString().slice(0,10),primerPago:"",entrega:""};
   const [form,setForm]=useState(EF);
   // Fecha sugerida del 1° cobro y la real (editable)
@@ -3293,6 +3371,43 @@ const Productos=({productos,setProductos,ventasContado,setVentasContado,clients,
     const {data:created}=await sb.from("productos").insert(data).select().single();
     if(created)setProductos(ps=>[...ps,productoFromDB(created)]);
     setLoading(false);setModal(false);setForm(EF);
+  };
+
+  // ── REFINANCIACIÓN de una venta (igual que en Créditos) ──
+  const confirmarRefiProducto=async(f)=>{
+    const item=refiItem;
+    if(!item)return;
+    const r=refiCalcProducto(item,f);
+    const hoyISO=new Date().toISOString().slice(0,10);
+    const primerPago=f.primerPago||generarFechasCuotas(hoyISO,f.frecuencia,1)[0];
+    const det=crearDetalleCuotasDesde(primerPago,f.frecuencia,r.cuotasN);
+    if(!window.confirm(`Refinanciar deuda de ${item.clienteNombre} (${item.producto}):\n\nSaldo actual: ${fmt(r.saldo)}\nNuevo total (${r.interesN}%): ${fmt(r.nuevoTotal)}\n${r.cuotasN} cuotas de ${fmt(r.nuevoVC)}\n\nInversión real: ${fmt(r.capitalReal)}\nTu ganancia total: ${fmt(r.gananciaTotal)}\n\nLa venta anterior quedará marcada como REFINANCIADA.`))return;
+    setLoading(true);
+    const hoy=new Date().toLocaleDateString("es-AR");
+    const nuevo={
+      cliente_id:item.clienteId,cliente_nombre:item.clienteNombre,producto:item.producto,
+      inversion:r.capitalReal,precio_financiado:r.nuevoTotal,ganancia:r.gananciaTotal,cuotas:r.cuotasN,cuotas_pagadas:0,
+      saldo_cobrado:0,saldo_pendiente:r.nuevoTotal,valor_cuota:r.nuevoVC,estado:"Activo",frecuencia:f.frecuencia,
+      usuario_id:usuarioActual?.id||0,detalle_cuotas:det,fecha_otorg:hoyISO,proximo_pago:det[0]?.fechaVenc||"",entrega:0,
+      comentarios:`Refinanciación · saldo refinanciado ${fmt(r.saldo)} · inversión original ${fmt(r.capitalReal)}`,
+      historial:[{tipo:"refinanciacion",fecha:hoy,productoOrigen:item.id,capitalOriginal:r.capitalReal,saldoRefinanciado:r.saldo}],
+    };
+    // 1) Primero se crea la venta nueva; si falla no se toca la anterior
+    const {data:creado,error:errNuevo}=await sb.from("productos").insert(nuevo).select().single();
+    if(errNuevo||!creado){
+      setLoading(false);
+      alert("No se pudo refinanciar. Si es la primera vez, falta crear la columna 'historial' en Supabase (SQL Editor): alter table productos add column if not exists historial jsonb default '[]'::jsonb;");
+      return;
+    }
+    // 2) Marcar la venta vieja como Finalizada + refinanciada
+    const histViejo=[...(item.historial||[]),{tipo:"refinanciado",fecha:hoy,saldoRefinanciado:r.saldo}];
+    const {error:errViejo}=await sb.from("productos").update({estado:"Finalizado",historial:histViejo}).eq("id",item.id);
+    if(errViejo)alert("La venta nueva se creó, pero no se pudo marcar la anterior como refinanciada. Revisá tu conexión y marcala como Finalizada a mano.");
+    // 3) Estado local
+    setProductos(ps=>[...ps.map(x=>x.id===item.id?{...x,estado:"Finalizado",historial:histViejo}:x),productoFromDB(creado)]);
+    setLoading(false);
+    setRefiItem(null);
+    alert(`✅ Venta refinanciada. Nueva venta de ${fmt(r.nuevoTotal)} en ${r.cuotasN} cuotas.`);
   };
 
   const del=async(id)=>{
@@ -3388,6 +3503,8 @@ const Productos=({productos,setProductos,ventasContado,setVentasContado,clients,
                         <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:6}}>
                           <span style={{fontSize:15,fontWeight:700,color:t.text}}>{p.producto}</span>
                           <Badge status={p.estado}/>
+                          {(p.historial||[]).some(h=>h.tipo==="refinanciado")&&<span style={{fontSize:10,background:"#8b5cf6",color:"#fff",borderRadius:20,padding:"2px 9px",fontWeight:700}}>🔄 Refinanciada</span>}
+                          {(p.historial||[]).some(h=>h.tipo==="refinanciacion")&&<span style={{fontSize:10,background:"#10b981",color:"#fff",borderRadius:20,padding:"2px 9px",fontWeight:700}}>✨ Refinanciación</span>}
                           <span style={{fontSize:11,color:t.sub,background:t.bg,padding:"2px 8px",borderRadius:6,fontWeight:600}}>{p.frecuencia}</span>
                         </div>
                         <div style={{fontSize:12,color:t.sub,marginBottom:4}}>{p.clienteNombre}</div>
@@ -3405,6 +3522,7 @@ const Productos=({productos,setProductos,ventasContado,setVentasContado,clients,
                           <button onClick={()=>setNotasItem(p)} style={{background:nN>0?"#f59e0b":"none",border:`1px solid ${nN>0?"#f59e0b":t.border}`,color:nN>0?"#fff":t.sub,borderRadius:8,padding:"7px 12px",fontSize:12,fontWeight:700,cursor:"pointer",display:"flex",alignItems:"center",gap:5}} title="Notas del cliente">📝 Notas{nN>0&&<span style={{background:"#fff",color:"#f59e0b",borderRadius:20,padding:"0 6px",fontSize:10,fontWeight:800}}>{nN}</span>}</button>
                         );})()}
                         <button onClick={()=>abrirEdicion(p)} style={{background:"none",border:`1px solid ${t.border}`,color:t.sub,borderRadius:8,padding:"7px 10px",fontSize:12,cursor:"pointer",display:"flex",alignItems:"center",gap:3}} title="Editar"><Icon name="edit" size={13}/></button>
+                        {!soloVer&&p.estado!=="Finalizado"&&p.saldoPendiente>0&&<button onClick={()=>setRefiItem(p)} style={{background:"none",border:"1px solid #8b5cf6",color:"#8b5cf6",borderRadius:8,padding:"7px 12px",fontSize:12,fontWeight:700,cursor:"pointer",display:"flex",alignItems:"center",gap:5}} title="Refinanciar deuda">🔄 Refinanciar</button>}
                         <button onClick={()=>generatePDF({...p,clienteNombre:p.clienteNombre,monto:p.inversion,totalCobrar:p.precioFinanciado,valorCuota:p.valorCuota,saldoCobrado:p.saldoCobrado,saldoPendiente:p.saldoPendiente,cuotasPagadas:p.cuotasPagadas,cuotas:p.cuotas,fechaOtorg:p.fechaOtorg,proximoPago:p.proximoPago,frecuencia:p.frecuencia,estado:p.estado,detalleCuotas:p.detalleCuotas||[]})} style={{background:"none",border:`1px solid ${t.border}`,color:t.sub,borderRadius:8,padding:"7px 10px",fontSize:12,cursor:"pointer",display:"flex",alignItems:"center",gap:3}}><Icon name="pdf" size={13}/></button>
                         <button onClick={()=>del(p.id)} style={{background:"none",border:"1px solid #fca5a5",color:"#ef4444",borderRadius:8,padding:"7px 10px",fontSize:12,cursor:"pointer",display:"flex",alignItems:"center"}}><Icon name="trash" size={13}/></button>
                       </div>
@@ -3477,6 +3595,7 @@ const Productos=({productos,setProductos,ventasContado,setVentasContado,clients,
       )}
 
       {/* MODAL NUEVA VENTA FINANCIADA */}
+      {refiItem&&<ModalRefinanciarProducto key={refiItem.id} item={refiItem} loading={loading} onClose={()=>setRefiItem(null)} onConfirm={confirmarRefiProducto} t={t}/>}
       <ModalNotas open={!!notasItem} onClose={()=>setNotasItem(null)} item={notasItem} tabla="productos" onSaved={(id,json)=>setProductos(ps=>ps.map(x=>x.id===id?{...x,comentarios:json}:x))} t={t}/>
 
       <Modal open={modal} onClose={()=>setModal(false)} title="Nueva venta financiada" t={t}>

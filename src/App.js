@@ -77,10 +77,36 @@ const abrirPDF=(html,nombre)=>{
   // Barra superior con botones Volver e Imprimir (visible solo en pantalla, se oculta al imprimir)
   const toolbar=`<div class="cc-toolbar" style="position:fixed;top:0;left:0;right:0;background:#0f172a;padding:10px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;z-index:99999;box-shadow:0 2px 12px rgba(0,0,0,0.3)">
     <button onclick="history.length>1?history.back():window.close()" style="background:#334155;color:#fff;border:none;border-radius:8px;padding:10px 16px;font-size:15px;font-weight:700;cursor:pointer;font-family:Arial,sans-serif">← Volver</button>
-    <span style="color:#94a3b8;font-size:13px;font-weight:600;font-family:Arial,sans-serif">ControlCredit — PDF</span>
-    <button onclick="window.print()" style="background:#3b82f6;color:#fff;border:none;border-radius:8px;padding:10px 16px;font-size:15px;font-weight:700;cursor:pointer;font-family:Arial,sans-serif">🖨 Imprimir</button>
+    <span class="cc-tit" style="color:#94a3b8;font-size:13px;font-weight:600;font-family:Arial,sans-serif">ControlCredit — PDF</span>
+    <span style="display:flex;gap:8px">
+      <button id="cc-share" onclick="ccCompartir(this)" style="background:#10b981;color:#fff;border:none;border-radius:8px;padding:10px 14px;font-size:15px;font-weight:700;cursor:pointer;font-family:Arial,sans-serif">📤 Compartir PDF</button>
+      <button onclick="ccImprimir()" style="background:#3b82f6;color:#fff;border:none;border-radius:8px;padding:10px 14px;font-size:15px;font-weight:700;cursor:pointer;font-family:Arial,sans-serif">🖨 Imprimir</button>
+    </span>
   </div>`;
-  const fullHtml=`<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">${estiloImpresion}<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:Arial,sans-serif;font-size:12px;color:#1a1a2e;background:#fff;padding:20px;padding-top:70px}.header{background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:#fff;padding:24px 28px;border-radius:10px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center}.logo{font-size:26px;font-weight:900;letter-spacing:-1px}.logo span{opacity:0.7}.subtitulo{font-size:11px;opacity:0.8;margin-top:3px}.seccion{margin-bottom:18px;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden}.seccion-titulo{background:#f8fafc;padding:10px 16px;font-weight:700;font-size:11px;color:#475569;text-transform:uppercase;letter-spacing:0.05em;border-bottom:1px solid #e2e8f0}.seccion-body{padding:14px 16px}table{width:100%;border-collapse:collapse}td,th{padding:7px 8px;border-bottom:1px solid #f1f5f9;font-size:10px;text-align:left;white-space:nowrap}th{font-weight:700;color:#64748b;text-transform:uppercase;font-size:9px;letter-spacing:0.02em}tr:last-child td{border-bottom:none}.total-row td{background:#1e3a8a;color:#fff;font-weight:700;border:none;padding:9px 8px}.metrica{display:inline-block;background:#f0f9ff;border:1px solid #bfdbfe;border-radius:8px;padding:10px 16px;margin:4px;min-width:120px;text-align:center}.metrica-label{font-size:9px;color:#64748b;text-transform:uppercase;font-weight:700;margin-bottom:3px}.metrica-valor{font-size:16px;font-weight:900;color:#1e40af}.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:9px;font-weight:700;white-space:nowrap}.badge-verde{background:#d1fae5;color:#065f46}.badge-rojo{background:#fee2e2;color:#991b1b}.badge-amarillo{background:#fef3c7;color:#92400e}.footer{text-align:center;margin-top:20px;padding-top:14px;border-top:1px solid #e2e8f0;font-size:10px;color:#94a3b8}</style></head><body>${toolbar}${html}</body></html>`;
+  const scriptPDF=`<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script><script>
+var CC_NOMBRE=${JSON.stringify(String(nombre||"documento").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\w\-]+/g,"_"))};
+function ccImprimir(){try{window.print();}catch(e){alert("Este dispositivo no permite imprimir desde acá. Usá 📤 Compartir PDF.");}}
+async function ccCompartir(btn){
+  var txt=btn.textContent;
+  if(typeof html2pdf==="undefined"){alert("No se pudo cargar el generador de PDF. Revisá tu conexión e intentá de nuevo.");return;}
+  btn.textContent="Generando…";btn.disabled=true;
+  try{
+    var el=document.getElementById("cc-contenido");
+    var opt={margin:[8,8,8,8],filename:CC_NOMBRE+".pdf",image:{type:"jpeg",quality:0.95},html2canvas:{scale:2,useCORS:true,windowWidth:900},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"],avoid:["tr",".seccion"]}};
+    var blob=await html2pdf().set(opt).from(el).outputPdf("blob");
+    var file=new File([blob],CC_NOMBRE+".pdf",{type:"application/pdf"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      await navigator.share({files:[file],title:CC_NOMBRE});
+    }else{
+      var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=CC_NOMBRE+".pdf";document.body.appendChild(a);a.click();a.remove();
+    }
+  }catch(e){
+    if(!(e&&e.name==="AbortError"))alert("No se pudo generar el PDF. Probá de nuevo.");
+  }
+  btn.textContent=txt;btn.disabled=false;
+}
+</script>`;
+  const fullHtml=`<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">${estiloImpresion}<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:Arial,sans-serif;font-size:12px;color:#1a1a2e;background:#fff;padding:20px;padding-top:70px}.header{background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:#fff;padding:24px 28px;border-radius:10px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center}.logo{font-size:26px;font-weight:900;letter-spacing:-1px}.logo span{opacity:0.7}.subtitulo{font-size:11px;opacity:0.8;margin-top:3px}.seccion{margin-bottom:18px;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden}.seccion-titulo{background:#f8fafc;padding:10px 16px;font-weight:700;font-size:11px;color:#475569;text-transform:uppercase;letter-spacing:0.05em;border-bottom:1px solid #e2e8f0}.seccion-body{padding:14px 16px}table{width:100%;border-collapse:collapse}td,th{padding:7px 8px;border-bottom:1px solid #f1f5f9;font-size:10px;text-align:left;white-space:nowrap}th{font-weight:700;color:#64748b;text-transform:uppercase;font-size:9px;letter-spacing:0.02em}tr:last-child td{border-bottom:none}.total-row td{background:#1e3a8a;color:#fff;font-weight:700;border:none;padding:9px 8px}.metrica{display:inline-block;background:#f0f9ff;border:1px solid #bfdbfe;border-radius:8px;padding:10px 16px;margin:4px;min-width:120px;text-align:center}.metrica-label{font-size:9px;color:#64748b;text-transform:uppercase;font-weight:700;margin-bottom:3px}.metrica-valor{font-size:16px;font-weight:900;color:#1e40af}.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:9px;font-weight:700;white-space:nowrap}.badge-verde{background:#d1fae5;color:#065f46}.badge-rojo{background:#fee2e2;color:#991b1b}.badge-amarillo{background:#fef3c7;color:#92400e}.footer{text-align:center;margin-top:20px;padding-top:14px;border-top:1px solid #e2e8f0;font-size:10px;color:#94a3b8}@media(max-width:520px){.cc-toolbar span.cc-tit{display:none}}</style></head><body>${toolbar}<div id="cc-contenido">${html}</div>${scriptPDF}</body></html>`;
   const win=window.open("","_blank");
   if(win){win.document.write(fullHtml);win.document.close();}
 };

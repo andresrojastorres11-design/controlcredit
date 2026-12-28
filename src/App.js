@@ -17,8 +17,15 @@ const SUPABASE_URL = process.env.REACT_APP_SUPABASE_URL;
 const SUPABASE_KEY = process.env.REACT_APP_SUPABASE_KEY;
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const LIGHT={bg:"#f4f6fb",card:"#ffffff",sidebar:"#0f1729",sidebarText:"#94a3b8",text:"#0f172a",sub:"#64748b",border:"#e2e8f0",accent:"#3b82f6",accent2:"#10b981",danger:"#ef4444",warning:"#f59e0b",purple:"#8b5cf6",input:"#ffffff",inputBorder:"#cbd5e1"};
-const DARK={bg:"#0a0f1e",card:"#111827",sidebar:"#070d1a",sidebarText:"#64748b",text:"#f1f5f9",sub:"#94a3b8",border:"#1e2d45",accent:"#3b82f6",accent2:"#10b981",danger:"#ef4444",warning:"#f59e0b",purple:"#8b5cf6",input:"#0d1526",inputBorder:"#1e2d45"};
+const LIGHT={bg:"#EEF4F9",card:"#ffffff",sidebar:"#0B1F2E",sidebarText:"#9FB6C4",text:"#0B1F2E",sub:"#5C6E7A",border:"#DCE7F0",accent:"#2F7DC0",onAccent:"#ffffff",accent2:"#10b981",danger:"#ef4444",warning:"#f59e0b",purple:"#8b5cf6",input:"#ffffff",inputBorder:"#C5D5E2",gold:"#F6B40E"};
+const DARK={bg:"#0B1F2E",card:"#14344B",sidebar:"#081824",sidebarText:"#9FB6C4",text:"#EAF3FB",sub:"#9FB6C4",border:"#1D4560",accent:"#74ACDF",onAccent:"#0B1F2E",accent2:"#10b981",danger:"#ef4444",warning:"#f59e0b",purple:"#8b5cf6",input:"#0F2A3F",inputBorder:"#27536F",gold:"#F6B40E"};
+const CELESTE="#4A93D8";
+if(typeof document!=="undefined"&&!document.getElementById("cc-font")){
+  const l=document.createElement("link");l.id="cc-font";l.rel="stylesheet";
+  l.href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap";
+  document.head.appendChild(l);
+  document.body.style.fontFamily="'Manrope','Segoe UI',system-ui,sans-serif";
+}
 
 const EVOL=[{mes:"Ene",cobros:0,mora:0,prestamos:0},{mes:"Feb",cobros:0,mora:0,prestamos:0},{mes:"Mar",cobros:0,mora:0,prestamos:0},{mes:"Abr",cobros:0,mora:0,prestamos:0},{mes:"May",cobros:0,mora:0,prestamos:0},{mes:"Jun",cobros:0,mora:0,prestamos:0}];
 const FRECUENCIAS=["Semanal","Quincenal","Mensual"];
@@ -417,7 +424,7 @@ const subirArchivo=async(file,carpeta)=>{
 };
 
 // Componente de subida de foto/documento
-const UploadBtn=({label,url,onUpload,accept,t,color="#3b82f6"})=>{
+const UploadBtn=({label,url,onUpload,accept,t,color=CELESTE})=>{
   const [loading,setLoading]=useState(false);
   const ref=React.useRef();
   const handleFile=async(e)=>{
@@ -700,12 +707,39 @@ const Field=({label,value,onChange,type="text",options,t,placeholder})=>(
   </div>
 );
 
+const RingCobro=({cobrado,pendiente,calle,ganancia,t})=>{
+  const total=cobrado+pendiente;
+  const pct=total>0?Math.round((cobrado/total)*100):0;
+  const R=40,C=2*Math.PI*R;
+  return(
+    <div style={{background:t.card,borderRadius:24,padding:"18px 20px",marginBottom:16,border:`1px solid ${t.border}`}}>
+      <div style={{display:"flex",alignItems:"center",gap:16,flexWrap:"wrap"}}>
+        <svg width="112" height="112" viewBox="0 0 104 104" role="img" aria-label={`${pct} por ciento cobrado`} style={{flexShrink:0}}>
+          <circle cx="52" cy="52" r={R} fill="none" stroke={total>0?t.gold:t.border} strokeWidth="12"/>
+          {pct>0&&<circle cx="52" cy="52" r={R} fill="none" stroke={t.accent} strokeWidth="12" strokeLinecap={pct>=100?"butt":"round"} strokeDasharray={`${C*Math.min(pct,100)/100} ${C}`} transform="rotate(-90 52 52)"/>}
+          <text x="52" y="54" textAnchor="middle" fontSize="21" fontWeight="800" fill={t.text}>{pct}%</text>
+          <text x="52" y="70" textAnchor="middle" fontSize="10" fill={t.sub}>cobrado</text>
+        </svg>
+        <div style={{flex:1,minWidth:140}}>
+          <div style={{display:"flex",alignItems:"center",gap:7}}><span style={{width:10,height:10,borderRadius:"50%",background:t.accent,display:"inline-block"}}/><span style={{fontSize:12,color:t.sub,fontWeight:700}}>Cobrado</span></div>
+          <div style={{fontSize:22,fontWeight:800,color:t.text,margin:"1px 0 10px",letterSpacing:"-0.5px"}}>{fmt(cobrado)}</div>
+          <div style={{display:"flex",alignItems:"center",gap:7}}><span style={{width:10,height:10,borderRadius:"50%",background:t.gold,display:"inline-block"}}/><span style={{fontSize:12,color:t.sub,fontWeight:700}}>Por cobrar</span></div>
+          <div style={{fontSize:22,fontWeight:800,color:t.text,marginTop:1,letterSpacing:"-0.5px"}}>{fmt(pendiente)}</div>
+        </div>
+      </div>
+      <div style={{display:"flex",gap:10,marginTop:14,flexWrap:"wrap"}}>
+        <div style={{flex:1,minWidth:130,background:t.bg,borderRadius:16,padding:"10px 14px"}}><div style={{fontSize:11,color:t.sub,fontWeight:700}}>En la calle</div><div style={{fontSize:16,fontWeight:800,color:t.text}}>{fmt(calle)}</div></div>
+        <div style={{flex:1,minWidth:130,background:t.bg,borderRadius:16,padding:"10px 14px"}}><div style={{fontSize:11,color:t.sub,fontWeight:700}}>Ganancia realizada</div><div style={{fontSize:16,fontWeight:800,color:t.gold}}>{fmt(ganancia)}</div></div>
+      </div>
+    </div>
+  );
+};
+
 const MetricCard=({label,value,icon,color,sub,t})=>(
-  <div style={{position:"relative",background:t.card,borderRadius:16,padding:"18px 18px 16px",border:`1px solid ${t.border}`,display:"flex",flexDirection:"column",gap:10,overflow:"hidden",transition:"transform 0.2s,box-shadow 0.2s"}}
+  <div style={{position:"relative",background:t.card,borderRadius:20,padding:"18px 18px 16px",border:`1px solid ${t.border}`,display:"flex",flexDirection:"column",gap:10,overflow:"hidden",transition:"transform 0.2s,box-shadow 0.2s"}}
     onMouseEnter={e=>{e.currentTarget.style.transform="translateY(-2px)";e.currentTarget.style.boxShadow=`0 8px 24px ${color}22`;}}
     onMouseLeave={e=>{e.currentTarget.style.transform="translateY(0)";e.currentTarget.style.boxShadow="none";}}>
     {/* Acento de color superior */}
-    <div style={{position:"absolute",top:0,left:0,right:0,height:3,background:`linear-gradient(90deg,${color},${color}44)`}}/>
     {/* Resplandor sutil detrás del ícono */}
     <div style={{position:"absolute",top:-20,right:-20,width:80,height:80,borderRadius:"50%",background:`${color}0d`,pointerEvents:"none"}}/>
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
@@ -819,7 +853,7 @@ const TablaCuotas=({credito,onActualizar,t})=>{
                     {editandoEsta&&modo==="fecha"?(
                       <div style={{display:"flex",gap:4,alignItems:"center"}}>
                         <input type="date" value={editFecha} onChange={e=>setEditFecha(e.target.value)} style={{padding:"4px 8px",borderRadius:6,border:`1px solid ${t.accent}`,background:t.input,color:t.text,fontSize:12,outline:"none"}}/>
-                        <button onClick={guardarFecha} style={{background:t.accent,border:"none",borderRadius:6,padding:"4px 8px",color:"#fff",cursor:"pointer",fontSize:11,fontWeight:700}}>OK</button>
+                        <button onClick={guardarFecha} style={{background:t.accent,border:"none",borderRadius:6,padding:"4px 8px",color:t.onAccent,cursor:"pointer",fontSize:11,fontWeight:700}}>OK</button>
                         <button onClick={()=>setEditIdx(null)} style={{background:"none",border:`1px solid ${t.border}`,borderRadius:6,padding:"4px 6px",color:t.sub,cursor:"pointer"}}><Icon name="close" size={12}/></button>
                       </div>
                     ):(
@@ -852,7 +886,7 @@ const TablaCuotas=({credito,onActualizar,t})=>{
                     {editandoEsta&&modo==="pago"?(
                       <div style={{display:"flex",gap:4,alignItems:"center"}}>
                         <input type="number" value={editMonto} onChange={e=>setEditMonto(e.target.value)} style={{width:90,padding:"4px 8px",borderRadius:6,border:`1px solid ${t.accent2}`,background:t.input,color:t.text,fontSize:12,outline:"none"}}/>
-                        <button onClick={guardarPago} style={{background:t.accent2,border:"none",borderRadius:6,padding:"4px 8px",color:"#fff",cursor:"pointer",fontSize:11,fontWeight:700}}>OK</button>
+                        <button onClick={guardarPago} style={{background:t.accent2,border:"none",borderRadius:6,padding:"4px 8px",color:t.onAccent,cursor:"pointer",fontSize:11,fontWeight:700}}>OK</button>
                         <button onClick={()=>setEditIdx(null)} style={{background:"none",border:`1px solid ${t.border}`,borderRadius:6,padding:"4px 6px",color:t.sub,cursor:"pointer"}}><Icon name="close" size={12}/></button>
                       </div>
                     ):(
@@ -1089,13 +1123,13 @@ const PanelPerfiles=({clients,creditos,productos,t})=>{
         <span style={{position:"absolute",left:13,top:"50%",transform:"translateY(-50%)",color:t.sub}}><Icon name="search" size={16}/></span>
       </div>
       {vis.length===0?(
-        <div style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,padding:"40px 20px",textAlign:"center",color:t.sub,fontSize:13}}>Sin clientes para mostrar</div>
+        <div style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,padding:"40px 20px",textAlign:"center",color:t.sub,fontSize:13}}>Sin clientes para mostrar</div>
       ):(
         <div style={{display:"grid",gap:10}}>
           {vis.map(({c,p})=>{
             const col=PERFIL_COLORES[p.nivel];
             return(
-              <div key={c.id} style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,borderLeft:`4px solid ${col}`,padding:"14px 16px"}}>
+              <div key={c.id} style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,borderLeft:`4px solid ${col}`,padding:"14px 16px"}}>
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap",marginBottom:6}}>
                   <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
                     <span style={{fontSize:15,fontWeight:700,color:t.text}}>{c.nombre} {c.apellido}</span>
@@ -1163,7 +1197,7 @@ const PerfilCliente=({client,creditos,productos,setCreditos,setClients,onClose,o
             </div>
             <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
               {client.tel&&<a href={wa} target="_blank" rel="noopener noreferrer" style={{display:"flex",alignItems:"center",gap:7,background:"#25D366",color:"#fff",borderRadius:10,padding:"9px 14px",fontWeight:700,fontSize:13,textDecoration:"none"}}><Icon name="whatsapp" size={16}/>WhatsApp</a>}
-              <button onClick={()=>generatePDFCliente(client,creditos,productos)} style={{display:"flex",alignItems:"center",gap:6,background:"#3b82f6",color:"#fff",border:"none",borderRadius:10,padding:"9px 14px",fontWeight:700,fontSize:13,cursor:"pointer"}}><Icon name="pdf" size={14}/>Exportar PDF</button>
+              <button onClick={()=>generatePDFCliente(client,creditos,productos)} style={{display:"flex",alignItems:"center",gap:6,background:CELESTE,color:"#0B1F2E",border:"none",borderRadius:10,padding:"9px 14px",fontWeight:700,fontSize:13,cursor:"pointer"}}><Icon name="pdf" size={14}/>Exportar PDF</button>
               <button onClick={()=>onEdit(client)} style={{display:"flex",alignItems:"center",gap:6,background:"none",border:`1px solid ${t.border}`,borderRadius:10,padding:"9px 14px",fontWeight:600,fontSize:13,color:t.sub,cursor:"pointer"}}><Icon name="edit" size={14}/>Editar</button>
             </div>
           </div>
@@ -1175,7 +1209,7 @@ const PerfilCliente=({client,creditos,productos,setCreditos,setClients,onClose,o
         </div>
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(140px,1fr))",gap:10,marginBottom:14}}>
           <MetricCard label="Deuda activa" value={fmt(deudaActiva)} icon="alert" color="#ef4444" t={t}/>
-          <MetricCard label="Total prestado" value={fmt(totalPrestado)} icon="coin" color="#3b82f6" t={t}/>
+          <MetricCard label="Total prestado" value={fmt(totalPrestado)} icon="coin" color={CELESTE} t={t}/>
           <MetricCard label="Cobrado" value={fmt(totalCobrado)} icon="check" color="#10b981" t={t}/>
           <MetricCard label="Ganancia" value={fmt(gananciaReal)} icon="cartera" color="#8b5cf6" t={t}/>
           <MetricCard label="Activos" value={activos} icon="creditos" color="#f59e0b" t={t}/>
@@ -1199,7 +1233,7 @@ const PerfilCliente=({client,creditos,productos,setCreditos,setClients,onClose,o
             <div>
               <div style={{fontSize:11,color:t.sub,fontWeight:700,textTransform:"uppercase",marginBottom:8}}>DNI — Frente</div>
               {client.dniFrenteUrl&&<img src={client.dniFrenteUrl} alt="DNI frente" style={{width:"100%",borderRadius:8,marginBottom:6,border:`1px solid ${t.border}`,maxHeight:120,objectFit:"cover"}} onError={e=>e.target.style.display='none'}/>}
-              <UploadBtn label="Subir DNI frente" url={client.dniFrenteUrl} accept="image/*" color="#3b82f6" t={t}
+              <UploadBtn label="Subir DNI frente" url={client.dniFrenteUrl} accept="image/*" color={CELESTE} t={t}
                 onUpload={async(url)=>{
                   await sb.from("clientes").update({dni_frente:url}).eq("id",client.id);
                   client.dniFrenteUrl=url;
@@ -1289,7 +1323,7 @@ const usuarioFromDB=(r)=>({id:r.id,nombre:r.nombre,user:r.user_name,rol:r.rol||"
 // ── PANEL ADMIN USUARIOS ──────────────────────────────────────────────────────
 const ROLES=[
   {value:"empresario",label:"Empresario",desc:"Puede crear, editar y eliminar todo",color:"#10b981",bg:"#d1fae5"},
-  {value:"administrador",label:"Administrador",desc:"Solo puede ver, no edita ni elimina",color:"#3b82f6",bg:"#dbeafe"},
+  {value:"administrador",label:"Administrador",desc:"Solo puede ver, no edita ni elimina",color:CELESTE,bg:"#dbeafe"},
   {value:"admin",label:"Admin total",desc:"Acceso completo incluyendo usuarios",color:"#8b5cf6",bg:"#ede9fe"},
 ];
 
@@ -1387,7 +1421,7 @@ const AdminUsuarios=({t,allClients,allCreditos,allProductos,allVentasContado})=>
             <SelectorRol value={formEdit.rol} onChange={v=>setFormEdit(f=>({...f,rol:v}))}/>
             <div style={{display:"flex",gap:10,justifyContent:"flex-end",marginTop:8}}>
               <button onClick={()=>setEditModal(false)} style={{padding:"9px 18px",borderRadius:8,border:`1px solid ${t.border}`,background:"none",color:t.sub,cursor:"pointer",fontWeight:600}}>Cancelar</button>
-              <button onClick={guardarEdicion} disabled={loading} style={{padding:"9px 18px",borderRadius:8,border:"none",background:t.accent,color:"#fff",cursor:"pointer",fontWeight:700,opacity:loading?0.7:1}}>{loading?"Guardando...":"Guardar cambios"}</button>
+              <button onClick={guardarEdicion} disabled={loading} style={{padding:"9px 18px",borderRadius:8,border:"none",background:t.accent,color:t.onAccent,cursor:"pointer",fontWeight:700,opacity:loading?0.7:1}}>{loading?"Guardando...":"Guardar cambios"}</button>
             </div>
           </div>
         )}
@@ -1397,7 +1431,7 @@ const AdminUsuarios=({t,allClients,allCreditos,allProductos,allVentasContado})=>
           <div onClick={()=>setVerEmpleado(null)} style={{flex:1,background:"rgba(0,0,0,0.5)",backdropFilter:"blur(3px)",cursor:"pointer"}}/>
           <div style={{width:"min(580px,95vw)",background:t.bg,overflowY:"auto",boxShadow:"-8px 0 40px rgba(0,0,0,0.35)"}}>
             <div style={{background:t.card,borderBottom:`1px solid ${t.border}`,padding:"16px 20px",display:"flex",justifyContent:"space-between",alignItems:"center",position:"sticky",top:0,zIndex:10}}>
-              <div><div style={{fontSize:16,fontWeight:800,color:t.text}}>{verEmpleado.nombre}</div><div style={{fontSize:12,color:t.sub}}>@{verEmpleado.user} · <span style={{color:"#3b82f6",fontWeight:600}}>{verEmpleado.rol}</span></div></div>
+              <div><div style={{fontSize:16,fontWeight:800,color:t.text}}>{verEmpleado.nombre}</div><div style={{fontSize:12,color:t.sub}}>@{verEmpleado.user} · <span style={{color:CELESTE,fontWeight:600}}>{verEmpleado.rol}</span></div></div>
               <button onClick={()=>setVerEmpleado(null)} style={{background:"none",border:`1px solid ${t.border}`,borderRadius:8,padding:"6px 12px",cursor:"pointer",color:t.sub,fontSize:13,fontWeight:600}}>✕ Cerrar</button>
             </div>
             <div style={{padding:"20px"}}>
@@ -1407,7 +1441,7 @@ const AdminUsuarios=({t,allClients,allCreditos,allProductos,allVentasContado})=>
                   <div>
                     <h3 style={{margin:"0 0 14px",fontSize:14,fontWeight:700,color:t.text}}>📊 Métricas de {verEmpleado.nombre}</h3>
                     <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:18}}>
-                      {[{label:"Clientes",value:m.clientes,color:"#f59e0b"},{label:"Créditos activos",value:m.activos,color:"#3b82f6"},{label:"Ganancia realizada",value:fmt(m.ganReal),color:"#8b5cf6"},{label:"Morosos",value:m.morosos,color:"#ef4444"}].map(({label,value,color})=>(
+                      {[{label:"Clientes",value:m.clientes,color:"#f59e0b"},{label:"Créditos activos",value:m.activos,color:CELESTE},{label:"Ganancia realizada",value:fmt(m.ganReal),color:"#8b5cf6"},{label:"Morosos",value:m.morosos,color:"#ef4444"}].map(({label,value,color})=>(
                         <div key={label} style={{background:t.card,borderRadius:10,padding:"12px 16px",border:`1px solid ${t.border}`}}>
                           <div style={{fontSize:10,color:t.sub,fontWeight:700,textTransform:"uppercase",marginBottom:3}}>{label}</div>
                           <div style={{fontSize:18,fontWeight:800,color}}>{value}</div>
@@ -1439,9 +1473,9 @@ const AdminUsuarios=({t,allClients,allCreditos,allProductos,allVentasContado})=>
       )}
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:22}}>
         <div><h1 style={{fontSize:22,fontWeight:800,color:t.text,margin:"0 0 2px"}}>👥 Panel de Usuarios</h1><p style={{color:t.sub,margin:0,fontSize:13}}>Tocá "Ver datos" para ver las métricas de cada empleado</p></div>
-        <button onClick={()=>setModal(true)} style={{background:t.accent,color:"#fff",border:"none",borderRadius:10,padding:"10px 18px",fontWeight:700,fontSize:13,cursor:"pointer",display:"flex",alignItems:"center",gap:6}}><Icon name="plus" size={15}/>Nuevo usuario</button>
+        <button onClick={()=>setModal(true)} style={{background:t.accent,color:t.onAccent,border:"none",borderRadius:10,padding:"10px 18px",fontWeight:700,fontSize:13,cursor:"pointer",display:"flex",alignItems:"center",gap:6}}><Icon name="plus" size={15}/>Nuevo usuario</button>
       </div>
-      <div style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,overflow:"hidden"}}>
+      <div style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,overflow:"hidden"}}>
         <table style={{width:"100%",borderCollapse:"collapse"}}>
           <thead><tr style={{background:t.bg}}>{["Nombre","Usuario","Rol","Estado","Resumen","Acciones"].map(h=><th key={h} style={{padding:"11px 15px",textAlign:"left",fontSize:11,fontWeight:700,color:t.sub,textTransform:"uppercase"}}>{h}</th>)}</tr></thead>
           <tbody>
@@ -1459,7 +1493,7 @@ const AdminUsuarios=({t,allClients,allCreditos,allProductos,allVentasContado})=>
                     </div>
                   </td>
                   <td style={{padding:"12px 15px"}}><span style={{background:u.activo?"#d1fae5":"#fee2e2",color:u.activo?"#065f46":"#991b1b",padding:"2px 10px",borderRadius:20,fontSize:12,fontWeight:600}}>{u.activo?"Activo":"Inactivo"}</span></td>
-                  <td style={{padding:"12px 15px",fontSize:12,color:t.sub}}><span style={{color:"#3b82f6",fontWeight:600}}>{m.clientes} clientes</span> · <span style={{color:"#8b5cf6",fontWeight:600}}>{fmt(m.ganReal)}</span></td>
+                  <td style={{padding:"12px 15px",fontSize:12,color:t.sub}}><span style={{color:CELESTE,fontWeight:600}}>{m.clientes} clientes</span> · <span style={{color:"#8b5cf6",fontWeight:600}}>{fmt(m.ganReal)}</span></td>
                   <td style={{padding:"12px 15px"}}>
                     <div style={{display:"flex",gap:6}}>
                       <button onClick={()=>setVerEmpleado(u)} style={{background:"none",border:`1px solid ${t.accent}`,borderRadius:6,padding:"5px 10px",cursor:"pointer",color:t.accent,fontSize:11,fontWeight:700}}>Ver datos</button>
@@ -1482,7 +1516,7 @@ const AdminUsuarios=({t,allClients,allCreditos,allProductos,allVentasContado})=>
         <SelectorRol value={form.rol} onChange={v=>setForm(f=>({...f,rol:v}))}/>
         <div style={{display:"flex",gap:10,justifyContent:"flex-end"}}>
           <button onClick={()=>setModal(false)} style={{padding:"9px 18px",borderRadius:8,border:`1px solid ${t.border}`,background:"none",color:t.sub,cursor:"pointer",fontWeight:600}}>Cancelar</button>
-          <button onClick={save} disabled={loading} style={{padding:"9px 18px",borderRadius:8,border:"none",background:t.accent,color:"#fff",cursor:"pointer",fontWeight:700,opacity:loading?0.7:1}}>{loading?"Guardando...":"Crear usuario"}</button>
+          <button onClick={save} disabled={loading} style={{padding:"9px 18px",borderRadius:8,border:"none",background:t.accent,color:t.onAccent,cursor:"pointer",fontWeight:700,opacity:loading?0.7:1}}>{loading?"Guardando...":"Crear usuario"}</button>
         </div>
       </Modal>
     </div>
@@ -1500,7 +1534,7 @@ const ChipCobroAjustado=({cuota,valorBase,t})=>{
   const dif=tieneMonto?v-valorBase:0;
   return(
     <div style={{marginTop:5,display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}>
-      {cuota.reprogramada&&<span style={{fontSize:10,background:"#3b82f620",color:"#3b82f6",borderRadius:20,padding:"1px 8px",fontWeight:700}}>📅 Reprogramada{cuota.fechaOriginal?` (era ${fmtFecha(cuota.fechaOriginal)})`:""}{cuota.vecesReprog>1?` · ${cuota.vecesReprog} veces`:""}</span>}
+      {cuota.reprogramada&&<span style={{fontSize:10,background:"#4A93D820",color:CELESTE,borderRadius:20,padding:"1px 8px",fontWeight:700}}>📅 Reprogramada{cuota.fechaOriginal?` (era ${fmtFecha(cuota.fechaOriginal)})`:""}{cuota.vecesReprog>1?` · ${cuota.vecesReprog} veces`:""}</span>}
       {tieneMonto&&<span style={{fontSize:10,background:dif>0?"#f59e0b20":"#8b5cf620",color:dif>0?"#f59e0b":"#8b5cf6",borderRadius:20,padding:"1px 8px",fontWeight:700}}>{dif>0?"Cobrar +":"Descuento −"}{fmt(Math.abs(dif))}</span>}
       {cuota.notaCobro&&<span style={{fontSize:11,color:t.sub,fontStyle:"italic"}}>“{cuota.notaCobro.length>70?cuota.notaCobro.slice(0,70)+"…":cuota.notaCobro}”</span>}
     </div>
@@ -1621,7 +1655,7 @@ const ModalReprogramar=({item,onClose,setCreditos,setProductos,t})=>{
 
         <div style={{display:"flex",gap:10,justifyContent:"flex-end"}}>
           <button onClick={onClose} style={{padding:"10px 16px",borderRadius:8,border:`1px solid ${t.border}`,background:"none",color:t.sub,cursor:"pointer",fontSize:13,fontWeight:600}}>Cancelar</button>
-          <button onClick={guardar} disabled={saving} style={{padding:"10px 20px",borderRadius:8,border:"none",background:t.accent,color:"#fff",cursor:"pointer",fontSize:13,fontWeight:700}}>{saving?"Guardando...":"Guardar"}</button>
+          <button onClick={guardar} disabled={saving} style={{padding:"10px 20px",borderRadius:8,border:"none",background:t.accent,color:t.onAccent,cursor:"pointer",fontSize:13,fontWeight:700}}>{saving?"Guardando...":"Guardar"}</button>
         </div>
         <p style={{margin:"10px 0 0",fontSize:11,color:t.sub}}>Se guarda también como nota del crédito, así el monto y la fecha te aparecen en Cobros y en Notas.</p>
       </div>
@@ -1683,7 +1717,7 @@ const Dashboard=({clients,creditos,setCreditos,productos,setProductos,ventasCont
   const nMorosos=clients.filter(c=>c.estado==="Moroso").length;
   const nAlDia=clients.filter(c=>c.estado==="Al día"||c.estado==="Premium").length;
   const alertas=creditos.filter(c=>c.estado==="Moroso"||c.estado==="Atrasado");
-  const COLORS=["#3b82f6","#ef4444","#f59e0b","#8b5cf6"];
+  const COLORS=[CELESTE,"#ef4444","#f59e0b","#8b5cf6"];
   const pie=[{name:"Al día",value:nAlDia},{name:"Morosos",value:nMorosos},{name:"Atrasados",value:clients.filter(c=>c.estado==="Atrasado").length}].filter(d=>d.value>0);
 
   // Flujo de efectivo — usa valores reales incluyendo moras y descuentos
@@ -1796,14 +1830,14 @@ const Dashboard=({clients,creditos,setCreditos,productos,setProductos,ventasCont
                 <input value={emailBackup} onChange={e=>setEmailBackup(e.target.value)} placeholder="tucorreo@gmail.com" type="email"
                   style={{padding:"5px 10px",borderRadius:6,border:`1px solid ${t.border}`,background:t.input,color:t.text,fontSize:12,outline:"none",width:200}}/>
                 <button onClick={()=>{if(!emailBackup){alert("Ingresá tu email");return;}backupPorEmail(creditos,clients,productos,ventasContado,emailBackup);setShowEmailInput(false);}}
-                  style={{background:"#3b82f6",color:"#fff",border:"none",borderRadius:6,padding:"5px 12px",fontSize:12,fontWeight:700,cursor:"pointer"}}>
+                  style={{background:CELESTE,color:"#0B1F2E",border:"none",borderRadius:6,padding:"5px 12px",fontSize:12,fontWeight:700,cursor:"pointer"}}>
                   💾 Enviar
                 </button>
                 <button onClick={()=>setShowEmailInput(false)} style={{background:"none",border:`1px solid ${t.border}`,borderRadius:6,padding:"5px 8px",fontSize:11,cursor:"pointer",color:t.sub}}>✕</button>
               </>
             ):(
               <button onClick={()=>setShowEmailInput(true)}
-                style={{background:"none",border:"none",cursor:"pointer",color:"#3b82f6",fontSize:12,fontWeight:700,display:"flex",alignItems:"center",gap:5}}>
+                style={{background:"none",border:"none",cursor:"pointer",color:CELESTE,fontSize:12,fontWeight:700,display:"flex",alignItems:"center",gap:5}}>
                 💾 Backup por email
               </button>
             )}
@@ -1825,16 +1859,17 @@ const Dashboard=({clients,creditos,setCreditos,productos,setProductos,ventasCont
       </div>
 
       {alertas.length>0&&<div style={{background:"#fef3c7",border:"1px solid #fcd34d",borderRadius:12,padding:"12px 18px",marginBottom:20,display:"flex",gap:10,alignItems:"center"}}><Icon name="alert" size={18}/><span style={{color:"#92400e",fontSize:13,fontWeight:600}}>{alertas.length} crédito(s) requieren atención.</span></div>}
-      {clients.length===0&&<div style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,padding:"40px",textAlign:"center",marginBottom:20}}><div style={{fontSize:36,marginBottom:12}}>🚀</div><div style={{fontSize:16,fontWeight:700,color:t.text,marginBottom:6}}>¡Bienvenido a ControlCredit!</div><div style={{fontSize:13,color:t.sub}}>Empezá agregando tu primer cliente.</div></div>}
+      {clients.length===0&&<div style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,padding:"40px",textAlign:"center",marginBottom:20}}><div style={{fontSize:36,marginBottom:12}}>🚀</div><div style={{fontSize:16,fontWeight:700,color:t.text,marginBottom:6}}>¡Bienvenido a ControlCredit!</div><div style={{fontSize:13,color:t.sub}}>Empezá agregando tu primer cliente.</div></div>}
 
+      <RingCobro cobrado={totalCobradoReal} pendiente={totalPendienteReal} calle={plata} ganancia={ganReal} t={t}/>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(190px,1fr))",gap:14,marginBottom:20}}>
-        <MetricCard label="Plata en la calle" value={fmt(plata)} icon="coin" color="#3b82f6" sub="Capital no recuperado" t={t}/>
+        <MetricCard label="Plata en la calle" value={fmt(plata)} icon="coin" color={CELESTE} sub="Capital no recuperado" t={t}/>
         <MetricCard label="Por cobrar" value={fmt(porCobrar)} icon="cartera" color="#10b981" t={t}/>
         <MetricCard label="Ganancia esperada" value={fmt(ganEsp-ganReal)} icon="creditos" color="#8b5cf6" sub="Ganancia pendiente" t={t}/>
         <MetricCard label="Ganancia realizada" value={fmt(ganReal)} icon="check" color="#10b981" t={t}/>
         <MetricCard label="Total clientes" value={clients.length} icon="users" color="#f59e0b" t={t}/>
         <MetricCard label="Morosos" value={nMorosos} icon="alert" color="#ef4444" t={t}/>
-        <MetricCard label="Créditos activos" value={activos.length} icon="creditos" color="#3b82f6" t={t}/>
+        <MetricCard label="Créditos activos" value={activos.length} icon="creditos" color={CELESTE} t={t}/>
         <MetricCard label="Prod. activos" value={productosActivos.length} icon="productos" color="#10b981" t={t}/>
       </div>
 
@@ -1899,7 +1934,7 @@ const Dashboard=({clients,creditos,setCreditos,productos,setProductos,ventasCont
         const esMesActual=mesSel===hoy.getMonth();
 
         return(
-          <div style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,padding:"20px 24px",marginBottom:20}}>
+          <div style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,padding:"20px 24px",marginBottom:20}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16,flexWrap:"wrap",gap:10}}>
               <div>
                 <h3 style={{margin:"0 0 3px",fontSize:16,fontWeight:800,color:t.text}}>📅 Resumen mensual — {MESES[mesSel]} {anioSel}</h3>
@@ -1931,8 +1966,8 @@ const Dashboard=({clients,creditos,setCreditos,productos,setProductos,ventasCont
                 <div style={{fontSize:11,color:t.sub,marginTop:2}}>Intereses ya realizados</div>
               </div>
 
-              <div style={{background:"#3b82f615",borderRadius:12,padding:"14px 18px",border:"1px solid #3b82f630"}}>
-                <div style={{fontSize:10,color:"#3b82f6",fontWeight:700,textTransform:"uppercase",marginBottom:4}}>🏦 Capital recuperado</div>
+              <div style={{background:"#4A93D815",borderRadius:12,padding:"14px 18px",border:"1px solid #4A93D830"}}>
+                <div style={{fontSize:10,color:CELESTE,fontWeight:700,textTransform:"uppercase",marginBottom:4}}>🏦 Capital recuperado</div>
                 <div style={{fontSize:20,fontWeight:900,color:t.text}}>{fmt(capitalRecuperadoMes)}</div>
                 <div style={{fontSize:11,color:t.sub,marginTop:2}}>Tu plata que volvió</div>
               </div>
@@ -1981,12 +2016,12 @@ const Dashboard=({clients,creditos,setCreditos,productos,setProductos,ventasCont
 
       {/* FLUJO DE EFECTIVO */}
       {creditos.length>0&&(
-        <div style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,padding:"20px 24px",marginBottom:20}}>
+        <div style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,padding:"20px 24px",marginBottom:20}}>
           <h3 style={{margin:"0 0 14px",fontSize:16,fontWeight:800,color:t.text}}>💵 Flujo de Efectivo</h3>
           <p style={{margin:"0 0 16px",fontSize:12,color:t.sub}}>Capital + intereses que circulan en tu negocio</p>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(180px,1fr))",gap:12,marginBottom:16}}>
-            <div style={{background:"#3b82f618",borderRadius:12,padding:"14px 18px",border:"1px solid #3b82f630"}}>
-              <div style={{fontSize:10,color:"#3b82f6",fontWeight:700,textTransform:"uppercase",marginBottom:4}}>Total flujo proyectado</div>
+            <div style={{background:"#4A93D818",borderRadius:12,padding:"14px 18px",border:"1px solid #4A93D830"}}>
+              <div style={{fontSize:10,color:CELESTE,fontWeight:700,textTransform:"uppercase",marginBottom:4}}>Total flujo proyectado</div>
               <div style={{fontSize:20,fontWeight:900,color:t.text}}>{fmt(flujoTotal)}</div>
               <div style={{fontSize:11,color:t.sub,marginTop:2}}>Capital + intereses totales</div>
             </div>
@@ -2022,14 +2057,14 @@ const Dashboard=({clients,creditos,setCreditos,productos,setProductos,ventasCont
               <div style={{fontSize:20,fontWeight:900,color:"#8b5cf6"}}>{fmt(descuentosOtorgados)}</div>
               <div style={{fontSize:11,color:t.sub,marginTop:2}}>Plata que dejaste de cobrar</div>
             </div>}
-            {cobrosReprogramados>0&&<div style={{background:"#3b82f618",borderRadius:12,padding:"14px 18px",border:"1px solid #3b82f630"}}>
-              <div style={{fontSize:10,color:"#3b82f6",fontWeight:700,textTransform:"uppercase",marginBottom:4}}>Cobros reprogramados</div>
-              <div style={{fontSize:20,fontWeight:900,color:"#3b82f6"}}>{cobrosReprogramados}</div>
+            {cobrosReprogramados>0&&<div style={{background:"#4A93D818",borderRadius:12,padding:"14px 18px",border:"1px solid #4A93D830"}}>
+              <div style={{fontSize:10,color:CELESTE,fontWeight:700,textTransform:"uppercase",marginBottom:4}}>Cobros reprogramados</div>
+              <div style={{fontSize:20,fontWeight:900,color:CELESTE}}>{cobrosReprogramados}</div>
               <div style={{fontSize:11,color:t.sub,marginTop:2}}>Con fecha modificada, pendientes</div>
             </div>}
           </div>
           <div style={{display:"flex",justifyContent:"space-between",marginBottom:5}}><span style={{fontSize:12,color:t.sub,fontWeight:600}}>Progreso de cobro</span><span style={{fontSize:13,fontWeight:800,color:t.text}}>{flujoTotal>0?Math.round((totalCobradoReal/flujoTotal)*100):0}%</span></div>
-          <div style={{height:10,borderRadius:5,background:t.border,overflow:"hidden"}}><div style={{width:`${flujoTotal>0?(totalCobradoReal/flujoTotal)*100:0}%`,height:"100%",background:"linear-gradient(90deg,#3b82f6,#10b981)",borderRadius:5}}/></div>
+          <div style={{height:10,borderRadius:5,background:t.border,overflow:"hidden"}}><div style={{width:`${flujoTotal>0?(totalCobradoReal/flujoTotal)*100:0}%`,height:"100%",background:"linear-gradient(90deg,#4A93D8,#10b981)",borderRadius:5}}/></div>
           <div style={{display:"flex",justifyContent:"space-between",marginTop:4,fontSize:11,color:t.sub}}><span>Cobrado: {fmt(totalCobradoReal)}</span><span>Pendiente: {fmt(totalPendienteReal)}</span></div>
         </div>
       )}
@@ -2151,7 +2186,7 @@ const Dashboard=({clients,creditos,setCreditos,productos,setProductos,ventasCont
           </div>
         </div>
       )}
-        <div style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,marginBottom:20,overflow:"hidden"}}>
+        <div style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,marginBottom:20,overflow:"hidden"}}>
           <div style={{padding:"18px 22px 0"}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:10,marginBottom:14}}>
               <h3 style={{margin:0,fontSize:16,fontWeight:800,color:t.text}}>💳 Pagos</h3>
@@ -2232,7 +2267,7 @@ const Dashboard=({clients,creditos,setCreditos,productos,setProductos,ventasCont
                               {c.clienteNombre}
                               {c._tipo==="producto"
                                 ?<span style={{fontSize:10,background:"#8b5cf6",color:"#fff",borderRadius:20,padding:"1px 7px",fontWeight:700}}>🛒 {c._etiqueta||"Venta"}</span>
-                                :<span style={{fontSize:10,background:"#3b82f6",color:"#fff",borderRadius:20,padding:"1px 7px",fontWeight:700}}>💳 Crédito</span>}
+                                :<span style={{fontSize:10,background:CELESTE,color:"#0B1F2E",borderRadius:20,padding:"1px 7px",fontWeight:700}}>💳 Crédito</span>}
                               {nVencidas>0&&<span style={{fontSize:10,background:tabActiva.color,color:"#fff",borderRadius:20,padding:"1px 7px",fontWeight:700}}>{nVencidas} vencida{nVencidas!==1?"s":""}</span>}
                             </div>
                             <div style={{fontSize:11,color:t.sub,display:"flex",gap:12,flexWrap:"wrap",marginTop:2}}>
@@ -2274,7 +2309,7 @@ const Dashboard=({clients,creditos,setCreditos,productos,setProductos,ventasCont
                             ✓ Cobrado
                           </button>
                           <button title="Modificar fecha / monto de cobro" onClick={e=>{e.stopPropagation();setModifCobro(c);}}
-                            style={{background:(c.proxCuota?.reprogramada||c.proxCuota?.notaCobro)?"#3b82f6":"none",color:(c.proxCuota?.reprogramada||c.proxCuota?.notaCobro)?"#fff":t.sub,border:`1px solid ${(c.proxCuota?.reprogramada||c.proxCuota?.notaCobro)?"#3b82f6":t.border}`,borderRadius:6,padding:"4px 8px",fontSize:12,fontWeight:700,cursor:"pointer",minHeight:0}}>
+                            style={{background:(c.proxCuota?.reprogramada||c.proxCuota?.notaCobro)?CELESTE:"none",color:(c.proxCuota?.reprogramada||c.proxCuota?.notaCobro)?"#fff":t.sub,border:`1px solid ${(c.proxCuota?.reprogramada||c.proxCuota?.notaCobro)?CELESTE:t.border}`,borderRadius:6,padding:"4px 8px",fontSize:12,fontWeight:700,cursor:"pointer",minHeight:0}}>
                             📅
                           </button>
                           {clienteInfo?.tel&&(
@@ -2366,7 +2401,7 @@ const Dashboard=({clients,creditos,setCreditos,productos,setProductos,ventasCont
         const maxVal=Math.max(...dataProy.map(d=>d.total),1);
         const totalProy6=dataProy.reduce((s,d)=>s+d.total,0);
         return(
-          <div style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,padding:"20px 24px",marginBottom:18}}>
+          <div style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,padding:"20px 24px",marginBottom:18}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:16,flexWrap:"wrap",gap:8}}>
               <div><h3 style={{margin:"0 0 3px",fontSize:16,fontWeight:800,color:t.text}}>📈 Proyección de cobros — próximos 6 meses</h3><p style={{margin:0,fontSize:12,color:t.sub}}>Basado en cuotas pendientes en el cronograma</p></div>
               <div style={{textAlign:"right"}}><div style={{fontSize:20,fontWeight:900,color:t.accent}}>{fmt(totalProy6)}</div><div style={{fontSize:11,color:t.sub}}>total proyectado 6 meses</div></div>
@@ -2379,7 +2414,7 @@ const Dashboard=({clients,creditos,setCreditos,productos,setProductos,ventasCont
                     <div style={{fontSize:10,color:t.text,fontWeight:700,marginBottom:2}}>{d.total>0?fmt(d.total).replace(/\.000$/,"k"):""}</div>
                     <div style={{width:"100%",display:"flex",flexDirection:"column",gap:1,borderRadius:"4px 4px 0 0",overflow:"hidden"}}>
                       {d.productos>0&&<div style={{height:`${(d.productos/maxVal)*130}px`,background:"#10b981",minHeight:d.productos>0?4:0}}/>}
-                      {d.creditos>0&&<div style={{height:`${(d.creditos/maxVal)*130}px`,background:esActual?"#f59e0b":"#3b82f6",minHeight:d.creditos>0?4:0}}/>}
+                      {d.creditos>0&&<div style={{height:`${(d.creditos/maxVal)*130}px`,background:esActual?"#f59e0b":CELESTE,minHeight:d.creditos>0?4:0}}/>}
                     </div>
                     <div style={{fontSize:11,color:esActual?t.accent:t.sub,fontWeight:esActual?700:400,whiteSpace:"nowrap"}}>{d.name}</div>
                   </div>
@@ -2387,7 +2422,7 @@ const Dashboard=({clients,creditos,setCreditos,productos,setProductos,ventasCont
               })}
             </div>
             <div style={{display:"flex",gap:16,fontSize:11,color:t.sub,justifyContent:"center"}}>
-              <span style={{display:"flex",alignItems:"center",gap:4}}><span style={{width:10,height:10,borderRadius:2,background:"#3b82f6",display:"inline-block"}}/> Créditos</span>
+              <span style={{display:"flex",alignItems:"center",gap:4}}><span style={{width:10,height:10,borderRadius:2,background:CELESTE,display:"inline-block"}}/> Créditos</span>
               <span style={{display:"flex",alignItems:"center",gap:4}}><span style={{width:10,height:10,borderRadius:2,background:"#10b981",display:"inline-block"}}/> Ventas financiadas</span>
               <span style={{display:"flex",alignItems:"center",gap:4}}><span style={{width:10,height:10,borderRadius:2,background:"#f59e0b",display:"inline-block"}}/> Mes actual</span>
             </div>
@@ -2417,7 +2452,7 @@ const Dashboard=({clients,creditos,setCreditos,productos,setProductos,ventasCont
         }).slice(0,10);
         const maxGan=Math.max(...rankOrdenado.map(r=>r.ganEsp),1);
         return(
-          <div style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,padding:"20px 24px",marginBottom:18}}>
+          <div style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,padding:"20px 24px",marginBottom:18}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:16,flexWrap:"wrap",gap:10}}>
               <div><h3 style={{margin:"0 0 3px",fontSize:16,fontWeight:800,color:t.text}}>🏆 Ranking de clientes por rentabilidad</h3><p style={{margin:0,fontSize:12,color:t.sub}}>Top 10 clientes que más ganancia te generan</p></div>
               <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
@@ -2444,7 +2479,7 @@ const Dashboard=({clients,creditos,setCreditos,productos,setProductos,ventasCont
                           <span style={{color:"#f59e0b",fontWeight:700}}>{cl.rentPct}%</span>
                         </div>
                       </div>
-                      <div style={{height:6,borderRadius:3,background:t.border,overflow:"hidden"}}><div style={{width:`${barW}%`,height:"100%",background:i===0?"linear-gradient(90deg,#f59e0b,#10b981)":i<3?"linear-gradient(90deg,#8b5cf6,#3b82f6)":"#3b82f6",borderRadius:3}}/></div>
+                      <div style={{height:6,borderRadius:3,background:t.border,overflow:"hidden"}}><div style={{width:`${barW}%`,height:"100%",background:i===0?"linear-gradient(90deg,#f59e0b,#10b981)":i<3?"linear-gradient(90deg,#8b5cf6,#4A93D8)":CELESTE,borderRadius:3}}/></div>
                       <div style={{fontSize:10,color:t.sub,marginTop:3,display:"flex",gap:10,flexWrap:"wrap"}}>
                         <span>Capital: {fmt(cl.totalPrestado)}</span><span>{cl.nOps} op{cl.nOps!==1?"s":""}</span>
                         {cl.deudaActiva>0&&<span style={{color:"#ef4444"}}>Deuda: {fmt(cl.deudaActiva)}</span>}
@@ -2485,10 +2520,10 @@ const Dashboard=({clients,creditos,setCreditos,productos,setProductos,ventasCont
         });
         return(
         <div style={{marginBottom:18}}>
-          <div style={{background:t.card,borderRadius:14,padding:"20px 22px",border:`1px solid ${t.border}`}}>
+          <div style={{background:t.card,borderRadius:20,padding:"20px 22px",border:`1px solid ${t.border}`}}>
             <h3 style={{margin:"0 0 16px",fontSize:15,fontWeight:700,color:t.text}}>Evolución mensual — cobros</h3>
             <ResponsiveContainer width="100%" height={220}>
-              <AreaChart data={evolData}><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/><stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/></linearGradient></defs><CartesianGrid strokeDasharray="3 3" stroke={t.border}/><XAxis dataKey="mes" tick={{fill:t.sub,fontSize:12}}/><YAxis tick={{fill:t.sub,fontSize:11}} tickFormatter={v=>`$${(v/1000).toFixed(0)}k`}/><Tooltip formatter={v=>fmt(v)} contentStyle={{background:t.card,border:`1px solid ${t.border}`,borderRadius:8,color:t.text}}/><Area type="monotone" dataKey="cobros" stroke="#3b82f6" fill="url(#g1)" name="Cobros"/></AreaChart>
+              <AreaChart data={evolData}><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor={CELESTE} stopOpacity={0.3}/><stop offset="95%" stopColor={CELESTE} stopOpacity={0}/></linearGradient></defs><CartesianGrid strokeDasharray="3 3" stroke={t.border}/><XAxis dataKey="mes" tick={{fill:t.sub,fontSize:12}}/><YAxis tick={{fill:t.sub,fontSize:11}} tickFormatter={v=>`$${(v/1000).toFixed(0)}k`}/><Tooltip formatter={v=>fmt(v)} contentStyle={{background:t.card,border:`1px solid ${t.border}`,borderRadius:8,color:t.text}}/><Area type="monotone" dataKey="cobros" stroke={CELESTE} fill="url(#g1)" name="Cobros"/></AreaChart>
             </ResponsiveContainer>
           </div>
         </div>
@@ -2598,7 +2633,7 @@ Si no encontrás algún dato dejalo vacío. El DNI son solo los números sin pun
       )}
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:22}}>
         <div><h1 style={{fontSize:22,fontWeight:800,color:t.text,margin:"0 0 2px"}}>Clientes</h1><p style={{color:t.sub,margin:0,fontSize:13}}>{clients.length} registrados</p></div>
-        {!soloVer&&<button onClick={()=>{setSel(null);setForm(EF);setModal(true);}} style={{background:t.accent,color:"#fff",border:"none",borderRadius:10,padding:"10px 18px",fontWeight:700,fontSize:13,cursor:"pointer",display:"flex",alignItems:"center",gap:6}}><Icon name="plus" size={15}/>Nuevo cliente</button>}
+        {!soloVer&&<button onClick={()=>{setSel(null);setForm(EF);setModal(true);}} style={{background:t.accent,color:t.onAccent,border:"none",borderRadius:10,padding:"10px 18px",fontWeight:700,fontSize:13,cursor:"pointer",display:"flex",alignItems:"center",gap:6}}><Icon name="plus" size={15}/>Nuevo cliente</button>}
         {soloVer&&<span style={{background:"#fef3c7",color:"#92400e",padding:"6px 14px",borderRadius:8,fontSize:12,fontWeight:600}}>👁 Solo lectura</span>}
       </div>
       <div style={{display:"flex",gap:10,marginBottom:18,flexWrap:"wrap"}}>
@@ -2606,14 +2641,14 @@ Si no encontrás algún dato dejalo vacío. El DNI son solo los números sin pun
         {["Todos","Al día","Moroso","Atrasado","Premium","Restringido"].map(f=><button key={f} onClick={()=>setFiltro(f)} style={{padding:"8px 14px",borderRadius:8,border:`1px solid ${filtro===f?t.accent:t.border}`,background:filtro===f?t.accent:"transparent",color:filtro===f?"#fff":t.sub,fontWeight:600,fontSize:12,cursor:"pointer"}}>{f}</button>)}
       </div>
       {clients.length===0?(
-        <div style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,padding:"60px",textAlign:"center"}}>
+        <div style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,padding:"60px",textAlign:"center"}}>
           <div style={{fontSize:40,marginBottom:12}}>👥</div>
           <div style={{fontSize:15,fontWeight:700,color:t.text,marginBottom:6}}>No hay clientes todavía</div>
           <div style={{fontSize:13,color:t.sub,marginBottom:20}}>Agregá tu primer cliente para empezar</div>
-          <button onClick={()=>{setSel(null);setForm(EF);setModal(true);}} style={{background:t.accent,color:"#fff",border:"none",borderRadius:10,padding:"10px 20px",fontWeight:700,cursor:"pointer"}}>+ Agregar cliente</button>
+          <button onClick={()=>{setSel(null);setForm(EF);setModal(true);}} style={{background:t.accent,color:t.onAccent,border:"none",borderRadius:10,padding:"10px 20px",fontWeight:700,cursor:"pointer"}}>+ Agregar cliente</button>
         </div>
       ):(
-        <div style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,overflow:"hidden"}}>
+        <div style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,overflow:"hidden"}}>
           <table style={{width:"100%",borderCollapse:"collapse"}}>
             <thead><tr style={{background:t.bg}}>{["Cliente","DNI","Teléfono","Ciudad","Score","Estado","Acciones"].map(h=><th key={h} style={{padding:"11px 15px",textAlign:"left",fontSize:11,fontWeight:700,color:t.sub,textTransform:"uppercase",letterSpacing:"0.06em"}}>{h}</th>)}</tr></thead>
             <tbody>{filtered.map(c=>(
@@ -2626,8 +2661,8 @@ Si no encontrás algún dato dejalo vacío. El DNI son solo los números sin pun
                 <td style={{padding:"12px 15px"}}><Badge status={c.estado}/></td>
                 <td style={{padding:"12px 15px"}}><div style={{display:"flex",gap:6}}>
                     {!soloVer&&<button onClick={e=>openEdit(c,e)} style={{background:"none",border:`1px solid ${t.border}`,borderRadius:6,padding:"5px 8px",cursor:"pointer",color:t.sub}}><Icon name="edit" size={14}/></button>}
-                    {!soloVer&&<button onClick={e=>{e.stopPropagation();generatePDFCliente(c,creditos,productos);}} style={{background:"none",border:`1px solid ${t.border}`,borderRadius:6,padding:"5px 8px",cursor:"pointer",color:"#3b82f6"}} title="Exportar PDF del cliente"><Icon name="pdf" size={14}/></button>}
-                    {soloVer&&<button onClick={e=>{e.stopPropagation();generatePDFCliente(c,creditos,productos);}} style={{background:"none",border:`1px solid ${t.border}`,borderRadius:6,padding:"5px 8px",cursor:"pointer",color:"#3b82f6"}}><Icon name="pdf" size={14}/></button>}
+                    {!soloVer&&<button onClick={e=>{e.stopPropagation();generatePDFCliente(c,creditos,productos);}} style={{background:"none",border:`1px solid ${t.border}`,borderRadius:6,padding:"5px 8px",cursor:"pointer",color:CELESTE}} title="Exportar PDF del cliente"><Icon name="pdf" size={14}/></button>}
+                    {soloVer&&<button onClick={e=>{e.stopPropagation();generatePDFCliente(c,creditos,productos);}} style={{background:"none",border:`1px solid ${t.border}`,borderRadius:6,padding:"5px 8px",cursor:"pointer",color:CELESTE}}><Icon name="pdf" size={14}/></button>}
                     {!soloVer&&<button onClick={e=>del(c.id,e)} style={{background:"none",border:`1px solid ${t.border}`,borderRadius:6,padding:"5px 8px",cursor:"pointer",color:"#ef4444"}}><Icon name="trash" size={14}/></button>}
                   </div></td>
               </tr>
@@ -2647,7 +2682,7 @@ Si no encontrás algún dato dejalo vacío. El DNI son solo los números sin pun
             <div style={{display:"flex",gap:8}}>
               <input ref={dniRef} type="file" accept="image/*" capture="environment" onChange={e=>e.target.files[0]&&escanearDNI(e.target.files[0])} style={{display:"none"}}/>
               <button onClick={()=>dniRef.current.click()} disabled={scanLoading}
-                style={{background:t.accent,color:"#fff",border:"none",borderRadius:8,padding:"9px 16px",fontWeight:700,fontSize:13,cursor:"pointer",display:"flex",alignItems:"center",gap:6}}>
+                style={{background:t.accent,color:t.onAccent,border:"none",borderRadius:8,padding:"9px 16px",fontWeight:700,fontSize:13,cursor:"pointer",display:"flex",alignItems:"center",gap:6}}>
                 {scanLoading?"⏳ Leyendo DNI...":"📷 Foto DNI"}
               </button>
               <button onClick={()=>{const inp=document.createElement("input");inp.type="file";inp.accept="image/*";inp.onchange=e=>e.target.files[0]&&escanearDNI(e.target.files[0]);inp.click();}} disabled={scanLoading}
@@ -2682,7 +2717,7 @@ Si no encontrás algún dato dejalo vacío. El DNI son solo los números sin pun
         </div>
         <div style={{display:"flex",gap:10,justifyContent:"flex-end"}}>
           <button onClick={()=>setModal(false)} style={{padding:"9px 18px",borderRadius:8,border:`1px solid ${t.border}`,background:"none",color:t.sub,cursor:"pointer",fontWeight:600}}>Cancelar</button>
-          <button onClick={save} disabled={loading} style={{padding:"9px 18px",borderRadius:8,border:"none",background:t.accent,color:"#fff",cursor:"pointer",fontWeight:700,opacity:loading?0.7:1}}>{loading?"Guardando...":"Guardar"}</button>
+          <button onClick={save} disabled={loading} style={{padding:"9px 18px",borderRadius:8,border:"none",background:t.accent,color:t.onAccent,cursor:"pointer",fontWeight:700,opacity:loading?0.7:1}}>{loading?"Guardando...":"Guardar"}</button>
         </div>
       </Modal>
     </div>
@@ -2772,7 +2807,7 @@ const ResumenClienteSelBase=({clienteId,creditos=[],productos=[],t})=>{
           return(
             <div key={"c"+c.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,background:t.card,borderRadius:7,padding:"6px 10px"}}>
               <div style={{display:"flex",alignItems:"center",gap:6,minWidth:0}}>
-                <span style={{fontSize:9,background:"#3b82f6",color:"#fff",borderRadius:20,padding:"1px 6px",fontWeight:700,flexShrink:0}}>💳 Crédito</span>
+                <span style={{fontSize:9,background:CELESTE,color:"#0B1F2E",borderRadius:20,padding:"1px 6px",fontWeight:700,flexShrink:0}}>💳 Crédito</span>
                 <span style={{fontSize:11,color:t.sub,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{c.cuotasPagadas}/{c.cuotas} · {c.frecuencia} · Próx: {fmtFecha(c.proximoPago)}</span>
               </div>
               <div style={{display:"flex",alignItems:"center",gap:6,flexShrink:0}}>
@@ -2863,7 +2898,7 @@ const ModalNotas=({open,onClose,item,tabla,onSaved,t})=>{
             onKeyDown={e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();agregar();}}}
             style={{flex:1,padding:"10px 12px",borderRadius:8,border:`1px solid ${t.inputBorder}`,background:t.input,color:t.text,fontSize:14,outline:"none",boxSizing:"border-box",resize:"vertical",fontFamily:"inherit"}}/>
           <button onClick={agregar} disabled={!nueva.trim()||saving}
-            style={{background:nueva.trim()?t.accent:t.border,color:"#fff",border:"none",borderRadius:8,padding:"0 16px",fontWeight:700,fontSize:13,cursor:nueva.trim()?"pointer":"default",whiteSpace:"nowrap"}}>
+            style={{background:nueva.trim()?t.accent:t.border,color:nueva.trim()?t.onAccent:t.sub,border:"none",borderRadius:8,padding:"0 16px",fontWeight:700,fontSize:13,cursor:nueva.trim()?"pointer":"default",whiteSpace:"nowrap"}}>
             {saving?"...":"+ Agregar"}
           </button>
         </div>
@@ -2891,7 +2926,7 @@ const ModalNotas=({open,onClose,item,tabla,onSaved,t})=>{
   );
 };
 
-const Creditos=({creditos,setCreditos,clients,productos=[],usuarioActual,soloVer=false,t})=>{
+const Creditos=({creditos,setCreditos,clients,productos=[],usuarioActual,soloVer=false,abrirNuevo=null,onNuevoUsado,t})=>{
   const [search,setSearch]=useState("");
   const [filtroEst,setFiltroEst]=useState("Todos");
   const [modal,setModal]=useState(false);
@@ -2904,6 +2939,11 @@ const Creditos=({creditos,setCreditos,clients,productos=[],usuarioActual,soloVer
   const [refiForm,setRefiForm]=useState({interes:"25",cuotas:"4",frecuencia:"Mensual",primerPago:""});
   const EF={clienteId:"",monto:"",totalCobrar:"",cuotas:"",frecuencia:"Mensual",fechaOtorg:new Date().toISOString().slice(0,10),primerPago:"",estado:"Al día",comentarios:""};
   const [form,setForm]=useState(EF);
+  // Abre "Nuevo crédito" cuando se lo pide el botón + del menú del celular
+  useEffect(()=>{
+    if(abrirNuevo==="credito"){setForm(EF);setModal(true);if(onNuevoUsado)onNuevoUsado();}
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[abrirNuevo]);
   const [formEdit,setFormEdit]=useState({monto:"",totalCobrar:"",cuotas:"",frecuencia:"Mensual",estado:"Al día",comentarios:""});
   const filtered=creditos.filter(c=>{const q=search.toLowerCase();return(c.clienteNombre.toLowerCase().includes(q)||c.estado.toLowerCase().includes(q))&&(filtroEst==="Todos"||c.estado===filtroEst);});
   const vc=form.cuotas&&form.totalCobrar?Math.round(+form.totalCobrar/+form.cuotas):0;
@@ -3047,7 +3087,7 @@ const Creditos=({creditos,setCreditos,clients,productos=[],usuarioActual,soloVer
         <div><h1 style={{fontSize:22,fontWeight:800,color:t.text,margin:"0 0 2px"}}>Créditos & Préstamos</h1><p style={{color:t.sub,margin:0,fontSize:13}}>{creditos.filter(c=>c.estado!=="Finalizado").length} activos · {creditos.length} totales</p></div>
         <div style={{display:"flex",gap:8}}>
           <button onClick={()=>exportarExcelCreditos(creditos,clients)} style={{background:"#10b981",color:"#fff",border:"none",borderRadius:10,padding:"10px 16px",fontWeight:700,fontSize:13,cursor:"pointer",display:"flex",alignItems:"center",gap:6}}>📊 Exportar Excel</button>
-          {!soloVer&&<button onClick={()=>{setForm(EF);setModal(true);}} style={{background:t.accent,color:"#fff",border:"none",borderRadius:10,padding:"10px 18px",fontWeight:700,fontSize:13,cursor:"pointer",display:"flex",alignItems:"center",gap:6}}><Icon name="plus" size={15}/>Nuevo crédito</button>}
+          {!soloVer&&<button onClick={()=>{setForm(EF);setModal(true);}} style={{background:t.accent,color:t.onAccent,border:"none",borderRadius:10,padding:"10px 18px",fontWeight:700,fontSize:13,cursor:"pointer",display:"flex",alignItems:"center",gap:6}}><Icon name="plus" size={15}/>Nuevo crédito</button>}
           {soloVer&&<span style={{background:"#fef3c7",color:"#92400e",padding:"6px 14px",borderRadius:8,fontSize:12,fontWeight:600,display:"flex",alignItems:"center"}}>👁 Solo lectura</span>}
         </div>
       </div>
@@ -3055,13 +3095,13 @@ const Creditos=({creditos,setCreditos,clients,productos=[],usuarioActual,soloVer
         <div style={{flex:1,minWidth:200,position:"relative"}}><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar..." style={{width:"100%",padding:"10px 14px 10px 40px",borderRadius:10,border:`1px solid ${t.border}`,background:t.card,color:t.text,fontSize:14,outline:"none",boxSizing:"border-box"}}/><span style={{position:"absolute",left:13,top:"50%",transform:"translateY(-50%)",color:t.sub}}><Icon name="search" size={16}/></span></div>
         {["Todos","Al día","Atrasado","Moroso","Finalizado"].map(f=><button key={f} onClick={()=>setFiltroEst(f)} style={{padding:"8px 13px",borderRadius:8,border:`1px solid ${filtroEst===f?t.accent:t.border}`,background:filtroEst===f?t.accent:"transparent",color:filtroEst===f?"#fff":t.sub,fontWeight:600,fontSize:12,cursor:"pointer"}}>{f}</button>)}
       </div>
-      {creditos.length===0?<div style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,padding:"60px",textAlign:"center"}}><div style={{fontSize:40,marginBottom:12}}>💳</div><div style={{fontSize:15,fontWeight:700,color:t.text,marginBottom:6}}>No hay créditos todavía</div><button onClick={()=>{setForm(EF);setModal(true);}} style={{background:t.accent,color:"#fff",border:"none",borderRadius:10,padding:"10px 20px",fontWeight:700,cursor:"pointer",marginTop:10}}>+ Nuevo crédito</button></div>:(
+      {creditos.length===0?<div style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,padding:"60px",textAlign:"center"}}><div style={{fontSize:40,marginBottom:12}}>💳</div><div style={{fontSize:15,fontWeight:700,color:t.text,marginBottom:6}}>No hay créditos todavía</div><button onClick={()=>{setForm(EF);setModal(true);}} style={{background:t.accent,color:t.onAccent,border:"none",borderRadius:10,padding:"10px 20px",fontWeight:700,cursor:"pointer",marginTop:10}}>+ Nuevo crédito</button></div>:(
         <div style={{display:"grid",gap:14}}>
           {filtered.map(c=>{
             const pct=Math.round((c.cuotasPagadas/c.cuotas)*100);
             const exp=expandido===c.id;
             return(
-              <div key={c.id} style={{background:t.card,borderRadius:14,border:`1px solid ${c.estado==="Moroso"?"#fca5a5":c.estado==="Atrasado"?"#fcd34d":t.border}`,overflow:"hidden"}}>
+              <div key={c.id} style={{background:t.card,borderRadius:20,border:`1px solid ${c.estado==="Moroso"?"#fca5a5":c.estado==="Atrasado"?"#fcd34d":t.border}`,overflow:"hidden"}}>
                 <div style={{padding:"18px 22px"}}>
                   <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",flexWrap:"wrap",gap:12}}>
                     <div style={{flex:1,minWidth:200}}>
@@ -3106,7 +3146,7 @@ const Creditos=({creditos,setCreditos,clients,productos=[],usuarioActual,soloVer
                         const det=crearDetalleCuotas(c.fechaOtorg,c.frecuencia,c.cuotas,c.valorCuota);
                         await sb.from("creditos").update({detalle_cuotas:det}).eq("id",c.id);
                         actualizarCredito({...c,detalleCuotas:det});
-                      }} style={{background:t.accent,color:"#fff",border:"none",borderRadius:8,padding:"9px 18px",fontWeight:700,fontSize:13,cursor:"pointer"}}>
+                      }} style={{background:t.accent,color:t.onAccent,border:"none",borderRadius:8,padding:"9px 18px",fontWeight:700,fontSize:13,cursor:"pointer"}}>
                         ✨ Generar cuotas automáticamente
                       </button>
                     </div>
@@ -3235,7 +3275,7 @@ const Creditos=({creditos,setCreditos,clients,productos=[],usuarioActual,soloVer
         <Field label="Comentarios" value={form.comentarios} onChange={v=>setForm(f=>({...f,comentarios:v}))} t={t}/>
         <div style={{display:"flex",gap:10,justifyContent:"flex-end"}}>
           <button onClick={()=>setModal(false)} style={{padding:"9px 18px",borderRadius:8,border:`1px solid ${t.border}`,background:"none",color:t.sub,cursor:"pointer",fontWeight:600}}>Cancelar</button>
-          <button onClick={save} disabled={loading} style={{padding:"9px 18px",borderRadius:8,border:"none",background:t.accent,color:"#fff",cursor:"pointer",fontWeight:700,opacity:loading?0.7:1}}>{loading?"Guardando...":"Crear crédito"}</button>
+          <button onClick={save} disabled={loading} style={{padding:"9px 18px",borderRadius:8,border:"none",background:t.accent,color:t.onAccent,cursor:"pointer",fontWeight:700,opacity:loading?0.7:1}}>{loading?"Guardando...":"Crear crédito"}</button>
         </div>
       </Modal>
 
@@ -3265,7 +3305,7 @@ const Creditos=({creditos,setCreditos,clients,productos=[],usuarioActual,soloVer
             <Field label="Comentarios" value={formEdit.comentarios} onChange={v=>setFormEdit(f=>({...f,comentarios:v}))} t={t}/>
             <div style={{display:"flex",gap:10,justifyContent:"flex-end"}}>
               <button onClick={()=>setEditModal(false)} style={{padding:"9px 18px",borderRadius:8,border:`1px solid ${t.border}`,background:"none",color:t.sub,cursor:"pointer",fontWeight:600}}>Cancelar</button>
-              <button onClick={guardarEdicion} disabled={loading} style={{padding:"9px 18px",borderRadius:8,border:"none",background:t.accent,color:"#fff",cursor:"pointer",fontWeight:700,opacity:loading?0.7:1}}>{loading?"Guardando...":"Guardar cambios"}</button>
+              <button onClick={guardarEdicion} disabled={loading} style={{padding:"9px 18px",borderRadius:8,border:"none",background:t.accent,color:t.onAccent,cursor:"pointer",fontWeight:700,opacity:loading?0.7:1}}>{loading?"Guardando...":"Guardar cambios"}</button>
             </div>
           </div>
         )}
@@ -3350,7 +3390,7 @@ const ModalRefinanciarProducto=({item,loading,onClose,onConfirm,t})=>{
   );
 };
 
-const Productos=({productos,setProductos,ventasContado,setVentasContado,clients,creditos=[],usuarioActual,soloVer=false,t})=>{
+const Productos=({productos,setProductos,ventasContado,setVentasContado,clients,creditos=[],usuarioActual,soloVer=false,abrirNuevo=null,onNuevoUsado,t})=>{
   const [modal,setModal]=useState(false);
   const [modalContado,setModalContado]=useState(false);
   const [editModal,setEditModal]=useState(false);
@@ -3370,6 +3410,12 @@ const Productos=({productos,setProductos,ventasContado,setVentasContado,clients,
   const primerPagoEditadoP=!!form.primerPago&&form.primerPago!==primerPagoAutoP;
   const EFC={producto:"",clienteNombre:"",costo:"",precioVenta:"",fecha:new Date().toISOString().slice(0,10),notas:""};
   const [formC,setFormC]=useState(EFC);
+  // Abre "Nueva venta" o "Venta de contado" cuando se lo pide el botón + del celular
+  useEffect(()=>{
+    if(abrirNuevo==="venta"){setTabActiva("financiado");setForm(EF);setModal(true);if(onNuevoUsado)onNuevoUsado();}
+    if(abrirNuevo==="contado"){setTabActiva("contado");setFormC(EFC);setModalContado(true);if(onNuevoUsado)onNuevoUsado();}
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[abrirNuevo]);
   const [formEdit,setFormEdit]=useState({inversion:"",precioFinanciado:"",cuotas:"",frecuencia:"Mensual",estado:"Activo"});
 
   const saveContado=async()=>{
@@ -3485,13 +3531,13 @@ const Productos=({productos,setProductos,ventasContado,setVentasContado,clients,
         <div><h1 style={{fontSize:22,fontWeight:800,color:t.text,margin:"0 0 2px"}}>Productos</h1><p style={{color:t.sub,margin:0,fontSize:13}}>{productos.filter(p=>p.estado!=="Finalizado").length} financiados activos · {ventasContado.length} contado</p></div>
         <div style={{display:"flex",gap:8}}>
           <button onClick={()=>exportarExcelProductos(productos,ventasContado)} style={{background:"#10b981",color:"#fff",border:"none",borderRadius:10,padding:"10px 16px",fontWeight:700,fontSize:13,cursor:"pointer",display:"flex",alignItems:"center",gap:6}}>📊 Exportar Excel</button>
-          {tabActiva==="financiado"?<button onClick={()=>{setForm(EF);setModal(true);}} style={{background:t.accent,color:"#fff",border:"none",borderRadius:10,padding:"10px 18px",fontWeight:700,fontSize:13,cursor:"pointer",display:"flex",alignItems:"center",gap:6}}><Icon name="plus" size={15}/>Nueva venta financiada</button>
+          {tabActiva==="financiado"?<button onClick={()=>{setForm(EF);setModal(true);}} style={{background:t.accent,color:t.onAccent,border:"none",borderRadius:10,padding:"10px 18px",fontWeight:700,fontSize:13,cursor:"pointer",display:"flex",alignItems:"center",gap:6}}><Icon name="plus" size={15}/>Nueva venta financiada</button>
           :<button onClick={()=>{setFormC(EFC);setModalContado(true);}} style={{background:"#10b981",color:"#fff",border:"none",borderRadius:10,padding:"10px 18px",fontWeight:700,fontSize:13,cursor:"pointer",display:"flex",alignItems:"center",gap:6}}><Icon name="plus" size={15}/>Nueva venta contado</button>}
         </div>
       </div>
 
       <div style={{display:"flex",gap:0,borderBottom:`1px solid ${t.border}`,marginBottom:20}}>
-        {[{id:"financiado",label:"💳 Venta Financiada",color:"#3b82f6"},{id:"contado",label:"💵 Venta de Contado",color:"#10b981"}].map(tab=>(
+        {[{id:"financiado",label:"💳 Venta Financiada",color:CELESTE},{id:"contado",label:"💵 Venta de Contado",color:"#10b981"}].map(tab=>(
           <button key={tab.id} onClick={()=>setTabActiva(tab.id)}
             style={{padding:"10px 22px",border:"none",borderBottom:tabActiva===tab.id?`3px solid ${tab.color}`:"3px solid transparent",background:"transparent",cursor:"pointer",fontWeight:tabActiva===tab.id?700:500,fontSize:13,color:tabActiva===tab.id?tab.color:t.sub,transition:"all 0.15s"}}>
             {tab.label}
@@ -3514,7 +3560,7 @@ const Productos=({productos,setProductos,ventasContado,setVentasContado,clients,
               const q=searchProd.toLowerCase();
               return(p.clienteNombre.toLowerCase().includes(q)||p.producto.toLowerCase().includes(q))&&(filtroEstProd==="Todos"||p.estado===filtroEstProd);
             });
-            if(productos.length===0)return<div style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,padding:"60px",textAlign:"center"}}><div style={{fontSize:40,marginBottom:12}}>🛒</div><div style={{fontSize:15,fontWeight:700,color:t.text,marginBottom:6}}>No hay ventas financiadas</div><button onClick={()=>{setForm(EF);setModal(true);}} style={{background:t.accent,color:"#fff",border:"none",borderRadius:10,padding:"10px 20px",fontWeight:700,cursor:"pointer",marginTop:10}}>+ Nueva venta</button></div>;
+            if(productos.length===0)return<div style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,padding:"60px",textAlign:"center"}}><div style={{fontSize:40,marginBottom:12}}>🛒</div><div style={{fontSize:15,fontWeight:700,color:t.text,marginBottom:6}}>No hay ventas financiadas</div><button onClick={()=>{setForm(EF);setModal(true);}} style={{background:t.accent,color:t.onAccent,border:"none",borderRadius:10,padding:"10px 20px",fontWeight:700,cursor:"pointer",marginTop:10}}>+ Nueva venta</button></div>;
             if(filtrados.length===0)return<div style={{padding:"40px",textAlign:"center",color:t.sub}}>No se encontraron ventas</div>;
             return(
           <div style={{display:"grid",gap:14}}>
@@ -3522,7 +3568,7 @@ const Productos=({productos,setProductos,ventasContado,setVentasContado,clients,
               const pct=Math.round((p.cuotasPagadas/p.cuotas)*100);
               const exp=expandido===p.id;
               return(
-                <div key={p.id} style={{background:t.card,borderRadius:14,border:`1px solid ${p.estado==="Moroso"?"#fca5a5":p.estado==="Atrasado"?"#fcd34d":t.border}`,overflow:"hidden"}}>
+                <div key={p.id} style={{background:t.card,borderRadius:20,border:`1px solid ${p.estado==="Moroso"?"#fca5a5":p.estado==="Atrasado"?"#fcd34d":t.border}`,overflow:"hidden"}}>
                   <div style={{padding:"18px 22px"}}>
                     <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",flexWrap:"wrap",gap:12}}>
                       <div style={{flex:1,minWidth:200}}>
@@ -3568,7 +3614,7 @@ const Productos=({productos,setProductos,ventasContado,setVentasContado,clients,
                           const det=crearDetalleCuotas(p.fechaOtorg||new Date().toISOString().slice(0,10),p.frecuencia,p.cuotas,vc);
                           await sb.from("productos").update({detalle_cuotas:det}).eq("id",p.id);
                           actualizarProducto({...p,detalleCuotas:det});
-                        }} style={{background:t.accent,color:"#fff",border:"none",borderRadius:8,padding:"9px 18px",fontWeight:700,fontSize:13,cursor:"pointer"}}>✨ Generar cuotas</button>
+                        }} style={{background:t.accent,color:t.onAccent,border:"none",borderRadius:8,padding:"9px 18px",fontWeight:700,fontSize:13,cursor:"pointer"}}>✨ Generar cuotas</button>
                       </div>
                     ):(
                       <TablaCuotas credito={{...p,monto:p.inversion,totalCobrar:p.precioFinanciado,valorCuota:p.valorCuota,historial:[]}} onActualizar={actualizarProducto} t={t}/>
@@ -3593,8 +3639,8 @@ const Productos=({productos,setProductos,ventasContado,setVentasContado,clients,
               <div><div style={{fontSize:10,color:t.sub,fontWeight:700,textTransform:"uppercase",marginBottom:2}}>Inversión total</div><div style={{fontSize:18,fontWeight:800,color:t.text}}>{fmt(ventasContado.reduce((s,v)=>s+v.costo,0))}</div></div>
             </div>
           )}
-          {ventasContado.length===0?<div style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,padding:"60px",textAlign:"center"}}><div style={{fontSize:40,marginBottom:12}}>💵</div><div style={{fontSize:15,fontWeight:700,color:t.text,marginBottom:6}}>No hay ventas de contado</div><button onClick={()=>{setFormC(EFC);setModalContado(true);}} style={{background:"#10b981",color:"#fff",border:"none",borderRadius:10,padding:"10px 20px",fontWeight:700,cursor:"pointer",marginTop:10}}>+ Nueva venta contado</button></div>:(
-            <div style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,overflow:"hidden"}}>
+          {ventasContado.length===0?<div style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,padding:"60px",textAlign:"center"}}><div style={{fontSize:40,marginBottom:12}}>💵</div><div style={{fontSize:15,fontWeight:700,color:t.text,marginBottom:6}}>No hay ventas de contado</div><button onClick={()=>{setFormC(EFC);setModalContado(true);}} style={{background:"#10b981",color:"#fff",border:"none",borderRadius:10,padding:"10px 20px",fontWeight:700,cursor:"pointer",marginTop:10}}>+ Nueva venta contado</button></div>:(
+            <div style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,overflow:"hidden"}}>
               <table style={{width:"100%",borderCollapse:"collapse"}}>
                 <thead><tr style={{background:t.bg}}>{["Producto","Cliente","Costo","Precio venta","Ganancia","Rentab.","Fecha",""].map(h=><th key={h} style={{padding:"11px 15px",textAlign:"left",fontSize:11,fontWeight:700,color:t.sub,textTransform:"uppercase"}}>{h}</th>)}</tr></thead>
                 <tbody>
@@ -3660,7 +3706,7 @@ const Productos=({productos,setProductos,ventasContado,setVentasContado,clients,
         </div>}
         <div style={{display:"flex",gap:10,justifyContent:"flex-end"}}>
           <button onClick={()=>setModal(false)} style={{padding:"9px 18px",borderRadius:8,border:`1px solid ${t.border}`,background:"none",color:t.sub,cursor:"pointer",fontWeight:600}}>Cancelar</button>
-          <button onClick={save} disabled={loading} style={{padding:"9px 18px",borderRadius:8,border:"none",background:t.accent,color:"#fff",cursor:"pointer",fontWeight:700,opacity:loading?0.7:1}}>{loading?"Guardando...":"Crear venta"}</button>
+          <button onClick={save} disabled={loading} style={{padding:"9px 18px",borderRadius:8,border:"none",background:t.accent,color:t.onAccent,cursor:"pointer",fontWeight:700,opacity:loading?0.7:1}}>{loading?"Guardando...":"Crear venta"}</button>
         </div>
       </Modal>
 
@@ -3685,7 +3731,7 @@ const Productos=({productos,setProductos,ventasContado,setVentasContado,clients,
             </div>}
             <div style={{display:"flex",gap:10,justifyContent:"flex-end"}}>
               <button onClick={()=>setEditModal(false)} style={{padding:"9px 18px",borderRadius:8,border:`1px solid ${t.border}`,background:"none",color:t.sub,cursor:"pointer",fontWeight:600}}>Cancelar</button>
-              <button onClick={guardarEdicion} disabled={loading} style={{padding:"9px 18px",borderRadius:8,border:"none",background:t.accent,color:"#fff",cursor:"pointer",fontWeight:700,opacity:loading?0.7:1}}>{loading?"Guardando...":"Guardar"}</button>
+              <button onClick={guardarEdicion} disabled={loading} style={{padding:"9px 18px",borderRadius:8,border:"none",background:t.accent,color:t.onAccent,cursor:"pointer",fontWeight:700,opacity:loading?0.7:1}}>{loading?"Guardando...":"Guardar"}</button>
             </div>
           </div>
         )}
@@ -3730,7 +3776,7 @@ const Historial=({creditos,productos,ventasContado=[],clients,t})=>{
   // Créditos otorgados ese día
   creditos.forEach(c=>{
     if(c.fechaOtorg===fechaSel){
-      transacciones.push({tipo:"credito_otorgado",cliente:c.clienteNombre,monto:c.monto,detalle:`Crédito otorgado · ${c.cuotas} cuotas ${c.frecuencia?.toLowerCase()}`,color:"#3b82f6",icon:"💳",signo:"-"});
+      transacciones.push({tipo:"credito_otorgado",cliente:c.clienteNombre,monto:c.monto,detalle:`Crédito otorgado · ${c.cuotas} cuotas ${c.frecuencia?.toLowerCase()}`,color:CELESTE,icon:"💳",signo:"-"});
     }
     // Cobros de cuotas ese día
     (c.detalleCuotas||[]).forEach(d=>{
@@ -3789,7 +3835,7 @@ const Historial=({creditos,productos,ventasContado=[],clients,t})=>{
       </div>
 
       {/* Navegador de fecha */}
-      <div style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,padding:"18px 22px",marginBottom:18}}>
+      <div style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,padding:"18px 22px",marginBottom:18}}>
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
           <button onClick={()=>cambiarDia(-1)} style={{background:t.bg,border:`1px solid ${t.border}`,borderRadius:10,padding:"10px 16px",cursor:"pointer",color:t.text,fontWeight:700,fontSize:14,display:"flex",alignItems:"center",gap:6}}>← Día anterior</button>
           <div style={{textAlign:"center",flex:1,minWidth:200}}>
@@ -3807,9 +3853,9 @@ const Historial=({creditos,productos,ventasContado=[],clients,t})=>{
           <div style={{fontSize:11,color:"#10b981",fontWeight:700,textTransform:"uppercase",marginBottom:4}}>💵 Recaudado ese día</div>
           <div style={{fontSize:24,fontWeight:900,color:"#10b981"}}>{fmt(totalCobrado)}</div>
         </div>
-        <div style={{background:"#3b82f612",border:"1px solid #3b82f630",borderRadius:12,padding:"16px 18px"}}>
-          <div style={{fontSize:11,color:"#3b82f6",fontWeight:700,textTransform:"uppercase",marginBottom:4}}>📤 Prestado/invertido</div>
-          <div style={{fontSize:24,fontWeight:900,color:"#3b82f6"}}>{fmt(totalPrestado)}</div>
+        <div style={{background:"#4A93D812",border:"1px solid #4A93D830",borderRadius:12,padding:"16px 18px"}}>
+          <div style={{fontSize:11,color:CELESTE,fontWeight:700,textTransform:"uppercase",marginBottom:4}}>📤 Prestado/invertido</div>
+          <div style={{fontSize:24,fontWeight:900,color:CELESTE}}>{fmt(totalPrestado)}</div>
         </div>
         <div style={{background:t.card,border:`1px solid ${t.border}`,borderRadius:12,padding:"16px 18px"}}>
           <div style={{fontSize:11,color:t.sub,fontWeight:700,textTransform:"uppercase",marginBottom:4}}>📊 Movimientos</div>
@@ -3829,13 +3875,13 @@ const Historial=({creditos,productos,ventasContado=[],clients,t})=>{
 
       {/* Lista de transacciones */}
       {filtradas.length===0?(
-        <div style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,padding:"50px 20px",textAlign:"center"}}>
+        <div style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,padding:"50px 20px",textAlign:"center"}}>
           <div style={{fontSize:44,marginBottom:12}}>📭</div>
           <div style={{fontSize:15,fontWeight:700,color:t.text,marginBottom:4}}>Sin movimientos este día</div>
           <div style={{fontSize:13,color:t.sub}}>No hubo créditos otorgados ni cobros el {fechaBonita}</div>
         </div>
       ):(
-        <div style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,overflow:"hidden"}}>
+        <div style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,overflow:"hidden"}}>
           {filtradas.map((tr,i)=>(
             <div key={i} style={{display:"flex",alignItems:"center",gap:14,padding:"14px 18px",borderBottom:i<filtradas.length-1?`1px solid ${t.border}`:"none"}}>
               <div style={{width:40,height:40,borderRadius:10,background:`${tr.color}18`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,flexShrink:0}}>{tr.icon}</div>
@@ -3844,7 +3890,7 @@ const Historial=({creditos,productos,ventasContado=[],clients,t})=>{
                 <div style={{fontSize:12,color:t.sub}}>{tr.detalle}</div>
               </div>
               <div style={{textAlign:"right",flexShrink:0}}>
-                <div style={{fontSize:16,fontWeight:900,color:tr.signo==="+"?"#10b981":"#3b82f6"}}>{tr.signo==="+"?"+":"−"}{fmt(tr.monto)}</div>
+                <div style={{fontSize:16,fontWeight:900,color:tr.signo==="+"?"#10b981":CELESTE}}>{tr.signo==="+"?"+":"−"}{fmt(tr.monto)}</div>
                 <div style={{fontSize:10,color:t.sub,textTransform:"uppercase",fontWeight:600}}>{tr.signo==="+"?"Ingreso":"Egreso"}</div>
               </div>
             </div>
@@ -3858,7 +3904,7 @@ const Historial=({creditos,productos,ventasContado=[],clients,t})=>{
 // ── PANEL DE NOTAS — solo créditos/ventas activos con notas ──────────────────
 // ── SEGUIMIENTO: clientes que reagendaron su pago ───────────────────────────
 // ── SOLICITUDES (pedidos que llegan desde la página web) ─────────────────────
-const SOL_ESTADOS=[["Nueva","🆕 Nuevas","#3b82f6"],["En contacto","💬 En contacto","#f59e0b"],["Aprobada","✅ Aprobadas","#10b981"],["Rechazada","❌ Rechazadas","#ef4444"],["todas","Todas","#64748b"]];
+const SOL_ESTADOS=[["Nueva","🆕 Nuevas",CELESTE],["En contacto","💬 En contacto","#f59e0b"],["Aprobada","✅ Aprobadas","#10b981"],["Rechazada","❌ Rechazadas","#ef4444"],["todas","Todas","#64748b"]];
 const solTelWA=(tel)=>{let d=String(tel||"").replace(/\D/g,"").replace(/^0+/,"");if(!d)return"";if(d.startsWith("54"))return d;return"549"+d;};
 const solFrecTxt=(f)=>f==="mensual"?"mensuales":f==="semanal"?"semanales":f==="quincenal"?"quincenales":(f||"");
 const solHace=(iso)=>{
@@ -3975,7 +4021,7 @@ const PanelSolicitudes=({clients,setClients,usuarioActual,setScreen,onCambio,onA
       {error&&<div style={{background:"#ef444418",border:"1px solid #ef444450",color:t.text,borderRadius:12,padding:"12px 16px",marginBottom:14,fontSize:13}}>{error}</div>}
 
       {!error&&vis.length===0?(
-        <div style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,padding:"44px 20px",textAlign:"center"}}>
+        <div style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,padding:"44px 20px",textAlign:"center"}}>
           <div style={{fontSize:42,marginBottom:10}}>📭</div>
           <div style={{fontSize:15,fontWeight:700,color:t.text,marginBottom:4}}>{cargando?"Cargando solicitudes…":lista.length===0?"Todavía no llegaron solicitudes":"Sin resultados"}</div>
           <div style={{fontSize:13,color:t.sub,maxWidth:380,margin:"0 auto"}}>{lista.length===0?"Cuando alguien complete el formulario de tu página web, aparece acá.":"Probá con otro filtro o búsqueda."}</div>
@@ -3985,7 +4031,7 @@ const PanelSolicitudes=({clients,setClients,usuarioActual,setScreen,onCambio,onA
           const est=estadoDe(s);const col=colorEstado(est);
           const cerrada=est==="Aprobada"||est==="Rechazada";
           return(
-            <div key={s.id} style={{background:t.card,border:`1px solid ${t.border}`,borderLeft:`4px solid ${col}`,borderRadius:14,padding:"14px 16px"}}>
+            <div key={s.id} style={{background:t.card,border:`1px solid ${t.border}`,borderLeft:`4px solid ${col}`,borderRadius:20,padding:"14px 16px"}}>
               <div style={{display:"flex",justifyContent:"space-between",gap:10,alignItems:"flex-start",flexWrap:"wrap"}}>
                 <div>
                   <div style={{fontSize:16,fontWeight:800,color:t.text}}>{s.nombre}</div>
@@ -4096,7 +4142,7 @@ const PanelSeguimiento=({creditos,productos,clients,setCreditos,setProductos,t})
   const GRUPOS=[
     {k:"pasada",titulo:"🔴 Se pasó la fecha que prometieron",color:"#ef4444"},
     {k:"hoy",titulo:"🟡 Les toca hoy",color:"#f59e0b"},
-    {k:"prox",titulo:"🔵 Próximos",color:"#3b82f6"},
+    {k:"prox",titulo:"🔵 Próximos",color:CELESTE},
   ];
   const DIAS=["dom","lun","mar","mié","jue","vie","sáb"];
   const etiquetaDias=(d)=>d===0?"Hoy":d===1?"Mañana":d>1?`En ${d} días`:d===-1?"Ayer":`Hace ${Math.abs(d)} días`;
@@ -4120,11 +4166,11 @@ const PanelSeguimiento=({creditos,productos,clients,setCreditos,setProductos,t})
           <h1 style={{fontSize:22,fontWeight:800,color:t.text,margin:"0 0 4px"}}>🔔 Seguimiento</h1>
           <p style={{color:t.sub,margin:0,fontSize:13}}>Clientes que reagendaron su pago: qué dijeron, para cuándo y cuánto cobrar.</p>
         </div>
-        <button onClick={()=>setPicker(true)} style={{background:t.accent,color:"#fff",border:"none",borderRadius:10,padding:"10px 16px",fontSize:13,fontWeight:700,cursor:"pointer",minHeight:40}}>+ Reagendar un cliente</button>
+        <button onClick={()=>setPicker(true)} style={{background:t.accent,color:t.onAccent,border:"none",borderRadius:10,padding:"10px 16px",fontSize:13,fontWeight:700,cursor:"pointer",minHeight:40}}>+ Reagendar un cliente</button>
       </div>
 
       <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:14}}>
-        {[["todos","Todos",items.length,t.accent],["pasada","🔴 Se pasó",cuenta("pasada"),"#ef4444"],["hoy","🟡 Hoy",cuenta("hoy"),"#f59e0b"],["prox","🔵 Próximos",cuenta("prox"),"#3b82f6"]].map(([id,lab,n,col])=>(
+        {[["todos","Todos",items.length,t.accent],["pasada","🔴 Se pasó",cuenta("pasada"),"#ef4444"],["hoy","🟡 Hoy",cuenta("hoy"),"#f59e0b"],["prox","🔵 Próximos",cuenta("prox"),CELESTE]].map(([id,lab,n,col])=>(
           <button key={id} onClick={()=>setFiltro(id)} style={{background:filtro===id?col:t.card,color:filtro===id?"#fff":t.text,border:`1px solid ${filtro===id?col:t.border}`,borderRadius:20,padding:"8px 14px",fontSize:12,fontWeight:700,cursor:"pointer",minHeight:36}}>{lab} · {n}</button>
         ))}
         {items.length>0&&<span style={{alignSelf:"center",fontSize:12,color:t.sub,marginLeft:4}}>Total prometido: <strong style={{color:t.text}}>{fmt(totalMonto)}</strong></span>}
@@ -4136,7 +4182,7 @@ const PanelSeguimiento=({creditos,productos,clients,setCreditos,setProductos,t})
       </div>
 
       {vis.length===0?(
-        <div style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,padding:"44px 20px",textAlign:"center"}}>
+        <div style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,padding:"44px 20px",textAlign:"center"}}>
           <div style={{fontSize:42,marginBottom:10}}>🗓️</div>
           <div style={{fontSize:15,fontWeight:700,color:t.text,marginBottom:4}}>{items.length===0?"Nadie en seguimiento":"Sin resultados"}</div>
           <div style={{fontSize:13,color:t.sub,maxWidth:380,margin:"0 auto"}}>{items.length===0?"Cuando reagendes la fecha de un cobro (botón 📅 en Pagos) el cliente aparece acá automáticamente. También podés agregarlo con “+ Reagendar un cliente”.":"Probá con otro filtro o búsqueda."}</div>
@@ -4158,13 +4204,13 @@ const PanelSeguimiento=({creditos,productos,clients,setCreditos,setProductos,t})
                 const ultimas=it.notas.slice(0,2);
                 const draft=drafts[k]||"";
                 return(
-                  <div key={k} style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,borderLeft:`4px solid ${g.color}`,padding:"14px 16px"}}>
+                  <div key={k} style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,borderLeft:`4px solid ${g.color}`,padding:"14px 16px"}}>
                     <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:10,flexWrap:"wrap"}}>
                       <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
                         <span style={{fontSize:15,fontWeight:700,color:t.text}}>{it.clienteNombre}</span>
                         {it._tipo==="producto"
                           ?<span style={{fontSize:10,background:"#8b5cf6",color:"#fff",borderRadius:20,padding:"2px 8px",fontWeight:700}}>🛒 {it.producto}</span>
-                          :<span style={{fontSize:10,background:"#3b82f6",color:"#fff",borderRadius:20,padding:"2px 8px",fontWeight:700}}>💳 Crédito</span>}
+                          :<span style={{fontSize:10,background:CELESTE,color:"#0B1F2E",borderRadius:20,padding:"2px 8px",fontWeight:700}}>💳 Crédito</span>}
                         {veces>1&&<span style={{fontSize:10,background:"#ef444420",color:"#ef4444",border:"1px solid #ef444450",borderRadius:20,padding:"1px 8px",fontWeight:800}}>Reagendó {veces} veces</span>}
                       </div>
                       <div style={{textAlign:"right"}}>
@@ -4196,7 +4242,7 @@ const PanelSeguimiento=({creditos,productos,clients,setCreditos,setProductos,t})
                         onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();guardarNota(it,draft);}}}
                         placeholder="¿Qué dijo? Escribí y tocá Guardar..." style={{...inpBase,flex:"1 1 220px",minWidth:0}}/>
                       <button onClick={()=>guardarNota(it,draft)} disabled={!draft.trim()||guardando===k}
-                        style={{background:draft.trim()?t.accent:t.border,color:"#fff",border:"none",borderRadius:8,padding:"0 16px",fontWeight:700,fontSize:13,cursor:draft.trim()?"pointer":"default",minHeight:40}}>
+                        style={{background:draft.trim()?t.accent:t.border,color:draft.trim()?t.onAccent:t.sub,border:"none",borderRadius:8,padding:"0 16px",fontWeight:700,fontSize:13,cursor:draft.trim()?"pointer":"default",minHeight:40}}>
                         {guardando===k?"...":"Guardar"}
                       </button>
                     </div>
@@ -4209,7 +4255,7 @@ const PanelSeguimiento=({creditos,productos,clients,setCreditos,setProductos,t})
 
                     <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
                       <button onClick={()=>cobrar(it)} style={{background:"#10b981",color:"#fff",border:"none",borderRadius:8,padding:"8px 14px",fontSize:12,fontWeight:700,cursor:"pointer",minHeight:38}}>✓ Cobrado</button>
-                      <button onClick={()=>setModif(it)} style={{background:"#3b82f6",color:"#fff",border:"none",borderRadius:8,padding:"8px 14px",fontSize:12,fontWeight:700,cursor:"pointer",minHeight:38}}>📅 Reagendar</button>
+                      <button onClick={()=>setModif(it)} style={{background:CELESTE,color:"#0B1F2E",border:"none",borderRadius:8,padding:"8px 14px",fontSize:12,fontWeight:700,cursor:"pointer",minHeight:38}}>📅 Reagendar</button>
                       <button onClick={()=>setNotasItem(it)} style={{background:"none",color:t.text,border:`1px solid ${t.border}`,borderRadius:8,padding:"8px 14px",fontSize:12,fontWeight:700,cursor:"pointer",minHeight:38}}>📝 Historial ({it.notas.length})</button>
                       {cl?.tel&&<a href={`https://wa.me/54${cl.tel.replace(/\D/g,"")}?text=${encodeURIComponent(`Hola ${cl.nombre||""}! Te escribo por tu cuota agendada para el ${fmtFecha(cu.fechaVenc)} (${fmt(valor)}). Gracias!`)}`} target="_blank" rel="noopener noreferrer"
                         style={{display:"flex",alignItems:"center",gap:5,background:"#25D366",color:"#fff",borderRadius:8,padding:"8px 14px",fontSize:12,fontWeight:700,textDecoration:"none",minHeight:38,boxSizing:"border-box"}}><Icon name="whatsapp" size={13}/>WA</a>}
@@ -4303,7 +4349,7 @@ const PanelNotas=({creditos,productos,clients,setCreditos,setProductos,t})=>{
       </div>
 
       {filtrados.length===0?(
-        <div style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,padding:"50px 20px",textAlign:"center"}}>
+        <div style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,padding:"50px 20px",textAlign:"center"}}>
           <div style={{fontSize:44,marginBottom:12}}>📋</div>
           <div style={{fontSize:15,fontWeight:700,color:t.text,marginBottom:4}}>{busq?"Sin resultados":"Sin notas todavía"}</div>
           <div style={{fontSize:13,color:t.sub}}>{busq?"Probá con otra búsqueda":"Las notas que dejes en créditos o ventas activas van a aparecer acá"}</div>
@@ -4314,7 +4360,7 @@ const PanelNotas=({creditos,productos,clients,setCreditos,setProductos,t})=>{
             const clienteInfo=clients.find(cl=>cl.id===it.clienteId);
             return(
               <div key={`${it._tipo}-${it.id}`} onClick={()=>setNotasItem(it)}
-                style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,padding:"16px 18px",cursor:"pointer",transition:"border-color 0.15s"}}
+                style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,padding:"16px 18px",cursor:"pointer",transition:"border-color 0.15s"}}
                 onMouseEnter={e=>e.currentTarget.style.borderColor=t.accent}
                 onMouseLeave={e=>e.currentTarget.style.borderColor=t.border}>
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:10,marginBottom:8,flexWrap:"wrap"}}>
@@ -4322,7 +4368,7 @@ const PanelNotas=({creditos,productos,clients,setCreditos,setProductos,t})=>{
                     <span style={{fontSize:15,fontWeight:700,color:t.text}}>{it.clienteNombre}</span>
                     {it._tipo==="producto"
                       ?<span style={{fontSize:10,background:"#8b5cf6",color:"#fff",borderRadius:20,padding:"2px 8px",fontWeight:700}}>🛒 {it.producto}</span>
-                      :<span style={{fontSize:10,background:"#3b82f6",color:"#fff",borderRadius:20,padding:"2px 8px",fontWeight:700}}>💳 Crédito</span>}
+                      :<span style={{fontSize:10,background:CELESTE,color:"#0B1F2E",borderRadius:20,padding:"2px 8px",fontWeight:700}}>💳 Crédito</span>}
                     <span style={{fontSize:10,background:"#f59e0b",color:"#fff",borderRadius:20,padding:"2px 8px",fontWeight:700}}>{it._notas.length} nota{it._notas.length!==1?"s":""}</span>
                   </div>
                   {clienteInfo?.tel&&(
@@ -4367,7 +4413,7 @@ const Cartera=({creditos,productos,clients,t})=>{
     <div>
       <div style={{marginBottom:22}}><h1 style={{fontSize:22,fontWeight:800,color:t.text,margin:"0 0 2px"}}>Panel de Cartera</h1></div>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(200px,1fr))",gap:14,marginBottom:24}}>
-        <MetricCard label="Plata en la calle" value={fmt(plata)} icon="coin" color="#3b82f6" sub="Capital no recuperado" t={t}/>
+        <MetricCard label="Plata en la calle" value={fmt(plata)} icon="coin" color={CELESTE} sub="Capital no recuperado" t={t}/>
         <MetricCard label="Por cobrar" value={fmt(totalCobrar)} icon="cartera" color="#10b981" t={t}/>
         <MetricCard label="Total invertido" value={fmt(totalInv)} icon="check" color="#8b5cf6" t={t}/>
         <MetricCard label="Ganancia esperada" value={fmt(ganEsp)} icon="creditos" color="#f59e0b" t={t}/>
@@ -4375,7 +4421,7 @@ const Cartera=({creditos,productos,clients,t})=>{
         <MetricCard label="Mora total" value={fmt(moraTotal)} icon="alert" color="#ef4444" t={t}/>
         <MetricCard label="Rendimiento" value={`${rend}%`} icon="coin" color="#8b5cf6" sub="Sobre capital" t={t}/>
       </div>
-      {morosos.length>0&&<div style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,padding:"20px 22px",marginBottom:18}}>
+      {morosos.length>0&&<div style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,padding:"20px 22px",marginBottom:18}}>
         <h3 style={{margin:"0 0 14px",fontSize:14,fontWeight:700,color:"#ef4444"}}>Clientes morosos</h3>
         {morosos.map(m=>{
           const deuda=creditos.filter(c=>c.clienteId===m.id&&c.estado!=="Finalizado").reduce((s,c)=>s+c.saldoPendiente,0);
@@ -4390,7 +4436,7 @@ const Cartera=({creditos,productos,clients,t})=>{
           </div>);
         })}
       </div>}
-      <div style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,padding:"20px 22px"}}>
+      <div style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,padding:"20px 22px"}}>
         <h3 style={{margin:"0 0 14px",fontSize:14,fontWeight:700,color:t.text}}>Todos los créditos</h3>
         <div style={{overflowX:"auto"}}>
           <table style={{width:"100%",borderCollapse:"collapse",fontSize:13}}>
@@ -4435,7 +4481,7 @@ const Alertas=({creditos,clients,t})=>{
       <div style={{marginBottom:22}}><h1 style={{fontSize:22,fontWeight:800,color:t.text,margin:"0 0 2px"}}>Alertas</h1><p style={{color:t.sub,margin:0,fontSize:13}}>{morosos.length+atrasados.length} alertas críticas</p></div>
       {morosos.length>0&&<div style={{marginBottom:20}}><h3 style={{fontSize:13,fontWeight:700,color:"#ef4444",marginBottom:10}}>MOROSOS ({morosos.length})</h3>{morosos.map(c=><Item key={c.id} color="#ef4444" icon="alert" titulo={c.clienteNombre} l1={`${c.frecuencia} · Próx.: ${fmtFecha(c.proximoPago)}`} l2={`Saldo: ${fmt(c.saldoPendiente)}`} tel={getTel(c.clienteNombre)}/>)}</div>}
       {atrasados.length>0&&<div style={{marginBottom:20}}><h3 style={{fontSize:13,fontWeight:700,color:"#f59e0b",marginBottom:10}}>ATRASADOS ({atrasados.length})</h3>{atrasados.map(c=><Item key={c.id} color="#f59e0b" icon="alert" titulo={c.clienteNombre} l1={`${c.frecuencia} · Próx.: ${fmtFecha(c.proximoPago)}`} l2={`Saldo: ${fmt(c.saldoPendiente)}`} tel={getTel(c.clienteNombre)}/>)}</div>}
-      {alDia.length>0&&<div><h3 style={{fontSize:13,fontWeight:700,color:"#3b82f6",marginBottom:10}}>PRÓXIMOS VENCIMIENTOS ({alDia.length})</h3>{alDia.map(c=><Item key={c.id} color="#3b82f6" icon="calendar" titulo={c.clienteNombre} l1={`${c.frecuencia} · Próx.: ${fmtFecha(c.proximoPago)}`} l2={`Cuota: ${fmt(c.valorCuota)}`} tel={getTel(c.clienteNombre)}/>)}</div>}
+      {alDia.length>0&&<div><h3 style={{fontSize:13,fontWeight:700,color:CELESTE,marginBottom:10}}>PRÓXIMOS VENCIMIENTOS ({alDia.length})</h3>{alDia.map(c=><Item key={c.id} color={CELESTE} icon="calendar" titulo={c.clienteNombre} l1={`${c.frecuencia} · Próx.: ${fmtFecha(c.proximoPago)}`} l2={`Cuota: ${fmt(c.valorCuota)}`} tel={getTel(c.clienteNombre)}/>)}</div>}
       {morosos.length===0&&atrasados.length===0&&creditos.length===0&&<div style={{textAlign:"center",padding:"60px 0",color:t.sub}}><div style={{fontSize:48,marginBottom:12}}>✅</div><div style={{fontSize:16,fontWeight:700,color:t.text}}>Sin alertas</div></div>}
     </div>
   );
@@ -4488,7 +4534,7 @@ const Presupuesto=({t})=>{
     <div>
       <div style={{marginBottom:22}}><h1 style={{fontSize:22,fontWeight:800,color:t.text,margin:"0 0 4px"}}>🧮 Calculadora de Presupuesto</h1><p style={{color:t.sub,margin:0,fontSize:13}}>Calculá cuotas y generá el PDF para enviar al cliente</p></div>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(300px,1fr))",gap:20}}>
-        <div style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,padding:"24px"}}>
+        <div style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,padding:"24px"}}>
           <h3 style={{margin:"0 0 18px",fontSize:15,fontWeight:700,color:t.text}}>Configurar presupuesto</h3>
           <div style={{marginBottom:16}}><label style={{display:"block",fontSize:11,fontWeight:700,color:t.sub,marginBottom:6,textTransform:"uppercase"}}>Tipo</label><div style={{display:"flex",gap:8}}>{["Crédito","Venta"].map(op=>(<button key={op} onClick={()=>setTipo(op)} style={{flex:1,padding:"9px",borderRadius:8,border:`1px solid ${tipo===op?t.accent:t.border}`,background:tipo===op?`${t.accent}15`:"transparent",color:tipo===op?t.accent:t.sub,fontWeight:tipo===op?700:500,fontSize:13,cursor:"pointer"}}>{op==="Crédito"?"💳 Crédito":"🛒 Venta"}</button>))}</div></div>
           <div style={{marginBottom:16}}><label style={{display:"block",fontSize:11,fontWeight:700,color:t.sub,marginBottom:6,textTransform:"uppercase"}}>Sistema de cuotas</label><div style={{display:"flex",gap:8}}><button onClick={()=>setTablaFrancesa(false)} style={{flex:1,padding:"10px 8px",borderRadius:8,border:`2px solid ${!tablaFrancesa?t.accent:t.border}`,background:!tablaFrancesa?`${t.accent}15`:"transparent",color:!tablaFrancesa?t.accent:t.sub,fontWeight:!tablaFrancesa?700:500,fontSize:12,cursor:"pointer",textAlign:"center"}}><div style={{fontSize:16,marginBottom:2}}>📋</div><div>Cuotas fijas</div><div style={{fontSize:10,opacity:0.7,marginTop:2}}>Todas iguales</div></button><button onClick={()=>setTablaFrancesa(true)} style={{flex:1,padding:"10px 8px",borderRadius:8,border:`2px solid ${tablaFrancesa?"#8b5cf6":t.border}`,background:tablaFrancesa?"#8b5cf615":"transparent",color:tablaFrancesa?"#8b5cf6":t.sub,fontWeight:tablaFrancesa?700:500,fontSize:12,cursor:"pointer",textAlign:"center"}}><div style={{fontSize:16,marginBottom:2}}>🏦</div><div>Tabla francesa</div><div style={{fontSize:10,opacity:0.7,marginTop:2}}>Capital + interés</div></button></div></div>
@@ -4497,9 +4543,9 @@ const Presupuesto=({t})=>{
           <div style={{marginBottom:16}}><label style={{display:"block",fontSize:11,fontWeight:700,color:t.sub,marginBottom:6,textTransform:"uppercase"}}>Frecuencia de pago</label><div style={{display:"flex",gap:8}}>{["Semanal","Quincenal","Mensual"].map(f=>(<button key={f} onClick={()=>setFrecuencia(f)} style={{flex:1,padding:"9px 6px",borderRadius:8,border:`1px solid ${frecuencia===f?t.accent:t.border}`,background:frecuencia===f?`${t.accent}15`:"transparent",color:frecuencia===f?t.accent:t.sub,fontWeight:frecuencia===f?700:500,fontSize:12,cursor:"pointer"}}>{f}</button>))}</div></div>
           <div style={{marginBottom:20}}><label style={{display:"block",fontSize:11,fontWeight:700,color:t.sub,marginBottom:6,textTransform:"uppercase"}}>Cantidad de cuotas</label><div style={{display:"flex",gap:8,marginBottom:8,flexWrap:"wrap"}}>{["1","2","3","4","6","8","12"].map(c=>(<button key={c} onClick={()=>setCuotas(c)} style={{padding:"6px 10px",borderRadius:7,border:`1px solid ${cuotas===c?t.accent:t.border}`,background:cuotas===c?t.accent:"transparent",color:cuotas===c?"#fff":t.sub,fontWeight:600,fontSize:12,cursor:"pointer"}}>{c}</button>))}</div><input type="number" value={cuotas} onChange={e=>setCuotas(e.target.value)} placeholder="Ej: 4" style={{width:"100%",padding:"9px 14px",borderRadius:8,border:`1px solid ${t.inputBorder}`,background:t.input,color:t.text,fontSize:14,outline:"none",boxSizing:"border-box"}}/></div>
           <button onClick={generarPDF} style={{width:"100%",padding:"13px",borderRadius:10,border:"none",background:"#ef4444",color:"#fff",fontWeight:800,fontSize:15,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:8}}><Icon name="pdf" size={18}/>Generar PDF del presupuesto</button>
-          {montoN>0&&(<div style={{marginTop:12}}>{guardandoNombre?(<div style={{display:"flex",gap:8,alignItems:"center"}}><input value={nombreGuardar} onChange={e=>setNombreGuardar(e.target.value)} placeholder="Ej: Crédito 100k al 30%" autoFocus onKeyDown={e=>{if(e.key==="Enter"&&nombreGuardar.trim()){const nuevo={id:Date.now(),nombre:nombreGuardar.trim(),monto,porcentaje,cuotas,frecuencia,tipo,tablaFrancesa,fecha:new Date().toLocaleDateString("es-AR")};const nuevos=[nuevo,...guardados];setGuardados(nuevos);localStorage.setItem("cc_presupuestos",JSON.stringify(nuevos));setNombreGuardar("");setGuardandoNombre(false);}}} style={{flex:1,padding:"9px 12px",borderRadius:8,border:`1px solid ${t.accent}`,background:t.input,color:t.text,fontSize:13,outline:"none"}}/><button onClick={()=>{if(!nombreGuardar.trim())return;const nuevo={id:Date.now(),nombre:nombreGuardar.trim(),monto,porcentaje,cuotas,frecuencia,tipo,tablaFrancesa,fecha:new Date().toLocaleDateString("es-AR")};const nuevos=[nuevo,...guardados];setGuardados(nuevos);localStorage.setItem("cc_presupuestos",JSON.stringify(nuevos));setNombreGuardar("");setGuardandoNombre(false);}} style={{background:t.accent,color:"#fff",border:"none",borderRadius:8,padding:"9px 14px",fontWeight:700,fontSize:13,cursor:"pointer"}}>Guardar</button><button onClick={()=>{setGuardandoNombre(false);setNombreGuardar("");}} style={{background:"none",border:`1px solid ${t.border}`,borderRadius:8,padding:"9px 10px",cursor:"pointer",color:t.sub}}><Icon name="close" size={14}/></button></div>):(<button onClick={()=>setGuardandoNombre(true)} style={{width:"100%",padding:"10px",borderRadius:10,border:`1px solid ${t.accent}`,background:"transparent",color:t.accent,fontWeight:700,fontSize:13,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:6}}>💾 Guardar este presupuesto</button>)}</div>)}
+          {montoN>0&&(<div style={{marginTop:12}}>{guardandoNombre?(<div style={{display:"flex",gap:8,alignItems:"center"}}><input value={nombreGuardar} onChange={e=>setNombreGuardar(e.target.value)} placeholder="Ej: Crédito 100k al 30%" autoFocus onKeyDown={e=>{if(e.key==="Enter"&&nombreGuardar.trim()){const nuevo={id:Date.now(),nombre:nombreGuardar.trim(),monto,porcentaje,cuotas,frecuencia,tipo,tablaFrancesa,fecha:new Date().toLocaleDateString("es-AR")};const nuevos=[nuevo,...guardados];setGuardados(nuevos);localStorage.setItem("cc_presupuestos",JSON.stringify(nuevos));setNombreGuardar("");setGuardandoNombre(false);}}} style={{flex:1,padding:"9px 12px",borderRadius:8,border:`1px solid ${t.accent}`,background:t.input,color:t.text,fontSize:13,outline:"none"}}/><button onClick={()=>{if(!nombreGuardar.trim())return;const nuevo={id:Date.now(),nombre:nombreGuardar.trim(),monto,porcentaje,cuotas,frecuencia,tipo,tablaFrancesa,fecha:new Date().toLocaleDateString("es-AR")};const nuevos=[nuevo,...guardados];setGuardados(nuevos);localStorage.setItem("cc_presupuestos",JSON.stringify(nuevos));setNombreGuardar("");setGuardandoNombre(false);}} style={{background:t.accent,color:t.onAccent,border:"none",borderRadius:8,padding:"9px 14px",fontWeight:700,fontSize:13,cursor:"pointer"}}>Guardar</button><button onClick={()=>{setGuardandoNombre(false);setNombreGuardar("");}} style={{background:"none",border:`1px solid ${t.border}`,borderRadius:8,padding:"9px 10px",cursor:"pointer",color:t.sub}}><Icon name="close" size={14}/></button></div>):(<button onClick={()=>setGuardandoNombre(true)} style={{width:"100%",padding:"10px",borderRadius:10,border:`1px solid ${t.accent}`,background:"transparent",color:t.accent,fontWeight:700,fontSize:13,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:6}}>💾 Guardar este presupuesto</button>)}</div>)}
         </div>
-        <div style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,padding:"24px"}}>
+        <div style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,padding:"24px"}}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:18}}><h3 style={{margin:0,fontSize:15,fontWeight:700,color:t.text}}>Vista previa</h3>{tablaFrancesa&&<span style={{background:"#8b5cf615",color:"#8b5cf6",padding:"3px 10px",borderRadius:20,fontSize:11,fontWeight:700}}>🏦 Tabla francesa</span>}</div>
           {!montoN?(<div style={{textAlign:"center",padding:"40px 0",color:t.sub}}><div style={{fontSize:40,marginBottom:12}}>🧮</div><div style={{fontSize:13}}>Ingresá el monto y el porcentaje para ver el presupuesto</div></div>):(<>
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:16}}>
@@ -4507,11 +4553,11 @@ const Presupuesto=({t})=>{
               <div style={{background:t.bg,borderRadius:10,padding:"12px 14px",border:`1px solid ${t.border}`}}><div style={{fontSize:10,color:t.sub,fontWeight:700,textTransform:"uppercase",marginBottom:3}}>Valor cuota</div><div style={{fontSize:17,fontWeight:900,color:"#10b981"}}>{fmt(tablaFrancesa?cuotaFrancesaFija:valorCuota)}</div></div>
             </div>
             {!tablaFrancesa&&(<div style={{background:t.bg,borderRadius:10,overflow:"hidden",border:`1px solid ${t.border}`}}><div style={{padding:"10px 14px",background:`${t.accent}15`,fontSize:12,fontWeight:700,color:t.accent}}>📅 {cuotasN} cuota{cuotasN!==1?"s":""} {frecuencia.toLowerCase()}{cuotasN!==1?"s":""}</div><table style={{width:"100%",borderCollapse:"collapse"}}><thead><tr style={{background:t.bg}}>{["#","Fecha","Monto"].map(h=><th key={h} style={{padding:"8px 12px",textAlign:"center",fontSize:10,fontWeight:700,color:t.sub,textTransform:"uppercase"}}>{h}</th>)}</tr></thead><tbody>{cuotasDetalle.map(c=>(<tr key={c.num} style={{borderTop:`1px solid ${t.border}`}}><td style={{padding:"9px 12px",textAlign:"center",fontWeight:700,color:t.text}}>{c.num}</td><td style={{padding:"9px 12px",textAlign:"center",color:t.sub}}>{c.fecha}</td><td style={{padding:"9px 12px",textAlign:"center",fontWeight:800,color:"#10b981",fontSize:14}}>{fmt(c.valor)}</td></tr>))}</tbody></table></div>)}
-            {tablaFrancesa&&cuotasFrancesas.length>0&&(<div><div style={{background:"#8b5cf610",border:"1px solid #8b5cf630",borderRadius:8,padding:"10px 14px",marginBottom:10,fontSize:11,color:"#8b5cf6",fontWeight:600}}>🏦 Vista interna — El PDF del cliente solo muestra el monto de cada cuota, sin el desglose.</div><div style={{background:t.bg,borderRadius:10,overflow:"hidden",border:`1px solid #8b5cf630`}}><div style={{padding:"10px 14px",background:"#8b5cf615",fontSize:12,fontWeight:700,color:"#8b5cf6"}}>🏦 Tabla francesa — desglose capital + interés</div><div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse"}}><thead><tr style={{background:t.bg}}>{["#","Fecha","Cuota","Capital","Interés","Saldo"].map(h=>(<th key={h} style={{padding:"7px 10px",textAlign:"center",fontSize:10,fontWeight:700,color:t.sub,textTransform:"uppercase",whiteSpace:"nowrap"}}>{h}</th>))}</tr></thead><tbody>{cuotasFrancesas.map(c=>(<tr key={c.num} style={{borderTop:`1px solid ${t.border}`}}><td style={{padding:"8px 10px",textAlign:"center",fontWeight:700,color:t.text,fontSize:12}}>{c.num}</td><td style={{padding:"8px 10px",textAlign:"center",color:t.sub,fontSize:11}}>{c.fecha}</td><td style={{padding:"8px 10px",textAlign:"center",fontWeight:800,color:"#8b5cf6",fontSize:12}}>{fmt(c.cuota)}</td><td style={{padding:"8px 10px",textAlign:"center",color:"#3b82f6",fontWeight:600,fontSize:12}}>{fmt(c.capital)}</td><td style={{padding:"8px 10px",textAlign:"center",color:"#f59e0b",fontWeight:600,fontSize:12}}>{fmt(c.intereses)}</td><td style={{padding:"8px 10px",textAlign:"center",color:t.sub,fontSize:11}}>{fmt(c.saldoRestante)}</td></tr>))}</tbody><tfoot><tr style={{borderTop:`2px solid ${t.border}`,background:t.bg}}><td colSpan={2} style={{padding:"8px 10px",fontWeight:700,color:t.text,fontSize:11}}>TOTALES</td><td style={{padding:"8px 10px",textAlign:"center",fontWeight:800,color:"#8b5cf6",fontSize:12}}>{fmt(cuotasFrancesas.reduce((s,c)=>s+c.cuota,0))}</td><td style={{padding:"8px 10px",textAlign:"center",fontWeight:800,color:"#3b82f6",fontSize:12}}>{fmt(montoN)}</td><td style={{padding:"8px 10px",textAlign:"center",fontWeight:800,color:"#f59e0b",fontSize:12}}>{fmt(cuotasFrancesas.reduce((s,c)=>s+c.intereses,0))}</td><td></td></tr></tfoot></table></div></div></div>)}
+            {tablaFrancesa&&cuotasFrancesas.length>0&&(<div><div style={{background:"#8b5cf610",border:"1px solid #8b5cf630",borderRadius:8,padding:"10px 14px",marginBottom:10,fontSize:11,color:"#8b5cf6",fontWeight:600}}>🏦 Vista interna — El PDF del cliente solo muestra el monto de cada cuota, sin el desglose.</div><div style={{background:t.bg,borderRadius:10,overflow:"hidden",border:`1px solid #8b5cf630`}}><div style={{padding:"10px 14px",background:"#8b5cf615",fontSize:12,fontWeight:700,color:"#8b5cf6"}}>🏦 Tabla francesa — desglose capital + interés</div><div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse"}}><thead><tr style={{background:t.bg}}>{["#","Fecha","Cuota","Capital","Interés","Saldo"].map(h=>(<th key={h} style={{padding:"7px 10px",textAlign:"center",fontSize:10,fontWeight:700,color:t.sub,textTransform:"uppercase",whiteSpace:"nowrap"}}>{h}</th>))}</tr></thead><tbody>{cuotasFrancesas.map(c=>(<tr key={c.num} style={{borderTop:`1px solid ${t.border}`}}><td style={{padding:"8px 10px",textAlign:"center",fontWeight:700,color:t.text,fontSize:12}}>{c.num}</td><td style={{padding:"8px 10px",textAlign:"center",color:t.sub,fontSize:11}}>{c.fecha}</td><td style={{padding:"8px 10px",textAlign:"center",fontWeight:800,color:"#8b5cf6",fontSize:12}}>{fmt(c.cuota)}</td><td style={{padding:"8px 10px",textAlign:"center",color:CELESTE,fontWeight:600,fontSize:12}}>{fmt(c.capital)}</td><td style={{padding:"8px 10px",textAlign:"center",color:"#f59e0b",fontWeight:600,fontSize:12}}>{fmt(c.intereses)}</td><td style={{padding:"8px 10px",textAlign:"center",color:t.sub,fontSize:11}}>{fmt(c.saldoRestante)}</td></tr>))}</tbody><tfoot><tr style={{borderTop:`2px solid ${t.border}`,background:t.bg}}><td colSpan={2} style={{padding:"8px 10px",fontWeight:700,color:t.text,fontSize:11}}>TOTALES</td><td style={{padding:"8px 10px",textAlign:"center",fontWeight:800,color:"#8b5cf6",fontSize:12}}>{fmt(cuotasFrancesas.reduce((s,c)=>s+c.cuota,0))}</td><td style={{padding:"8px 10px",textAlign:"center",fontWeight:800,color:CELESTE,fontSize:12}}>{fmt(montoN)}</td><td style={{padding:"8px 10px",textAlign:"center",fontWeight:800,color:"#f59e0b",fontSize:12}}>{fmt(cuotasFrancesas.reduce((s,c)=>s+c.intereses,0))}</td><td></td></tr></tfoot></table></div></div></div>)}
           </>)}
         </div>
       </div>
-      {guardados.length>0&&(<div style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,padding:"22px 24px",marginTop:20}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}><div><h3 style={{margin:"0 0 3px",fontSize:16,fontWeight:800,color:t.text}}>💾 Presupuestos guardados</h3><p style={{margin:0,fontSize:12,color:t.sub}}>Tocá uno para cargarlo y generar el PDF al toque</p></div><span style={{background:`${t.accent}15`,color:t.accent,padding:"3px 10px",borderRadius:20,fontSize:12,fontWeight:700}}>{guardados.length} guardado{guardados.length!==1?"s":""}</span></div><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(260px,1fr))",gap:10}}>{guardados.map(g=>{const gMontoN=+g.monto||0;const gTotal=gMontoN+(gMontoN*(+g.porcentaje/100));const gCuota=gTotal/(+g.cuotas||1);return(<div key={g.id} style={{background:t.bg,borderRadius:10,border:`1px solid ${t.border}`,padding:"14px 16px",display:"flex",flexDirection:"column",gap:10}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start"}}><div><div style={{fontWeight:700,color:t.text,fontSize:14,marginBottom:3}}>{g.nombre}</div><div style={{fontSize:10,color:t.sub,display:"flex",gap:6,alignItems:"center"}}><span>{g.tipo} · {g.fecha}</span>{g.tablaFrancesa&&<span style={{background:"#8b5cf615",color:"#8b5cf6",padding:"1px 6px",borderRadius:10,fontWeight:700}}>🏦 Francesa</span>}</div></div><button onClick={()=>{if(window.confirm(`¿Eliminar "${g.nombre}"?`)){const nuevos=guardados.filter(x=>x.id!==g.id);setGuardados(nuevos);localStorage.setItem("cc_presupuestos",JSON.stringify(nuevos));}}} style={{background:"none",border:"none",cursor:"pointer",color:t.sub,padding:2}}><Icon name="trash" size={13}/></button></div><div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:6}}>{[{label:"Monto",value:fmt(gMontoN),color:t.text},{label:"Interés",value:`${g.porcentaje}%`,color:t.accent},{label:"Cuota",value:fmt(gCuota),color:"#10b981"}].map(({label,value,color})=>(<div key={label} style={{background:t.card,borderRadius:6,padding:"6px 8px",textAlign:"center"}}><div style={{color:t.sub,fontSize:9,textTransform:"uppercase",marginBottom:2}}>{label}</div><div style={{fontWeight:800,color,fontSize:12}}>{value}</div></div>))}</div><div style={{fontSize:11,color:t.sub,textAlign:"center"}}>{g.cuotas} cuota{+g.cuotas!==1?"s":""} {g.frecuencia.toLowerCase()}{+g.cuotas!==1?"s":""} · Total: {fmt(gTotal)}</div><div style={{display:"flex",gap:8}}><button onClick={()=>{setMonto(g.monto);setPorcentaje(g.porcentaje);setCuotas(g.cuotas);setFrecuencia(g.frecuencia);setTipo(g.tipo);setTablaFrancesa(g.tablaFrancesa||false);}} style={{flex:1,background:`${t.accent}15`,color:t.accent,border:`1px solid ${t.accent}30`,borderRadius:8,padding:"8px",fontWeight:700,fontSize:12,cursor:"pointer"}}>📥 Cargar</button><button onClick={()=>{setMonto(g.monto);setPorcentaje(g.porcentaje);setCuotas(g.cuotas);setFrecuencia(g.frecuencia);setTipo(g.tipo);setTablaFrancesa(g.tablaFrancesa||false);setTimeout(()=>generarPDF(),150);}} style={{flex:1,background:"#ef4444",color:"#fff",border:"none",borderRadius:8,padding:"8px",fontWeight:700,fontSize:12,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:4}}><Icon name="pdf" size={12}/>PDF directo</button></div></div>);})}</div></div>)}
+      {guardados.length>0&&(<div style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,padding:"22px 24px",marginTop:20}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}><div><h3 style={{margin:"0 0 3px",fontSize:16,fontWeight:800,color:t.text}}>💾 Presupuestos guardados</h3><p style={{margin:0,fontSize:12,color:t.sub}}>Tocá uno para cargarlo y generar el PDF al toque</p></div><span style={{background:`${t.accent}15`,color:t.accent,padding:"3px 10px",borderRadius:20,fontSize:12,fontWeight:700}}>{guardados.length} guardado{guardados.length!==1?"s":""}</span></div><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(260px,1fr))",gap:10}}>{guardados.map(g=>{const gMontoN=+g.monto||0;const gTotal=gMontoN+(gMontoN*(+g.porcentaje/100));const gCuota=gTotal/(+g.cuotas||1);return(<div key={g.id} style={{background:t.bg,borderRadius:10,border:`1px solid ${t.border}`,padding:"14px 16px",display:"flex",flexDirection:"column",gap:10}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start"}}><div><div style={{fontWeight:700,color:t.text,fontSize:14,marginBottom:3}}>{g.nombre}</div><div style={{fontSize:10,color:t.sub,display:"flex",gap:6,alignItems:"center"}}><span>{g.tipo} · {g.fecha}</span>{g.tablaFrancesa&&<span style={{background:"#8b5cf615",color:"#8b5cf6",padding:"1px 6px",borderRadius:10,fontWeight:700}}>🏦 Francesa</span>}</div></div><button onClick={()=>{if(window.confirm(`¿Eliminar "${g.nombre}"?`)){const nuevos=guardados.filter(x=>x.id!==g.id);setGuardados(nuevos);localStorage.setItem("cc_presupuestos",JSON.stringify(nuevos));}}} style={{background:"none",border:"none",cursor:"pointer",color:t.sub,padding:2}}><Icon name="trash" size={13}/></button></div><div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:6}}>{[{label:"Monto",value:fmt(gMontoN),color:t.text},{label:"Interés",value:`${g.porcentaje}%`,color:t.accent},{label:"Cuota",value:fmt(gCuota),color:"#10b981"}].map(({label,value,color})=>(<div key={label} style={{background:t.card,borderRadius:6,padding:"6px 8px",textAlign:"center"}}><div style={{color:t.sub,fontSize:9,textTransform:"uppercase",marginBottom:2}}>{label}</div><div style={{fontWeight:800,color,fontSize:12}}>{value}</div></div>))}</div><div style={{fontSize:11,color:t.sub,textAlign:"center"}}>{g.cuotas} cuota{+g.cuotas!==1?"s":""} {g.frecuencia.toLowerCase()}{+g.cuotas!==1?"s":""} · Total: {fmt(gTotal)}</div><div style={{display:"flex",gap:8}}><button onClick={()=>{setMonto(g.monto);setPorcentaje(g.porcentaje);setCuotas(g.cuotas);setFrecuencia(g.frecuencia);setTipo(g.tipo);setTablaFrancesa(g.tablaFrancesa||false);}} style={{flex:1,background:`${t.accent}15`,color:t.accent,border:`1px solid ${t.accent}30`,borderRadius:8,padding:"8px",fontWeight:700,fontSize:12,cursor:"pointer"}}>📥 Cargar</button><button onClick={()=>{setMonto(g.monto);setPorcentaje(g.porcentaje);setCuotas(g.cuotas);setFrecuencia(g.frecuencia);setTipo(g.tipo);setTablaFrancesa(g.tablaFrancesa||false);setTimeout(()=>generarPDF(),150);}} style={{flex:1,background:"#ef4444",color:"#fff",border:"none",borderRadius:8,padding:"8px",fontWeight:700,fontSize:12,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:4}}><Icon name="pdf" size={12}/>PDF directo</button></div></div>);})}</div></div>)}
     </div>
   );
 };
@@ -4562,13 +4608,13 @@ const Papelera=({setCreditos,setProductos,t})=>{
     <div>
       <div style={{marginBottom:22}}><h1 style={{fontSize:22,fontWeight:800,color:t.text,margin:"0 0 4px"}}>🗑 Papelera</h1><p style={{color:t.sub,margin:0,fontSize:13}}>Los elementos eliminados se guardan 24 horas.</p></div>
       {loading?<div style={{textAlign:"center",padding:"40px",color:t.sub}}>Cargando...</div>:items.length===0?(
-        <div style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,padding:"60px",textAlign:"center"}}><div style={{fontSize:40,marginBottom:12}}>🗑</div><div style={{fontSize:15,fontWeight:700,color:t.text,marginBottom:6}}>La papelera está vacía</div><div style={{fontSize:13,color:t.sub}}>Los créditos y ventas que elimines aparecerán acá por 24 horas</div></div>
+        <div style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,padding:"60px",textAlign:"center"}}><div style={{fontSize:40,marginBottom:12}}>🗑</div><div style={{fontSize:15,fontWeight:700,color:t.text,marginBottom:6}}>La papelera está vacía</div><div style={{fontSize:13,color:t.sub}}>Los créditos y ventas que elimines aparecerán acá por 24 horas</div></div>
       ):(
         <div style={{display:"grid",gap:12}}>
           {items.map(item=>{
             const d=item.datos;const esC=item.tipo==="credito";
             return(
-              <div key={item.id} style={{background:t.card,borderRadius:14,border:`1px solid ${t.border}`,padding:"18px 22px"}}>
+              <div key={item.id} style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,padding:"18px 22px"}}>
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",flexWrap:"wrap",gap:12}}>
                   <div>
                     <div style={{display:"flex",gap:8,alignItems:"center",marginBottom:6}}>
@@ -4602,16 +4648,16 @@ const Papelera=({setCreditos,setProductos,t})=>{
 const TarjetaCobro=({c,colorBorde,clients,t,onCobrar,onNotas,onReprogramar})=>{
   const clienteInfo=clients.find(cl=>cl.id===c.clienteId);
   const diffLabel=c.diff===0?"HOY":c.diff===-1?"Ayer":c.diff>0?`En ${c.diff}d`:`Hace ${Math.abs(c.diff)}d`;
-  const colDiff=c.diff===0?"#10b981":c.diff>0?"#3b82f6":"#ef4444";
+  const colDiff=c.diff===0?"#10b981":c.diff>0?CELESTE:"#ef4444";
   const nNotas=parseNotasOp(c.comentarios).length;
   return(
-    <div style={{background:t.card,borderRadius:14,border:`2px solid ${colorBorde}`,padding:"14px 16px",marginBottom:10}}>
+    <div style={{background:t.card,borderRadius:20,border:`2px solid ${colorBorde}`,padding:"14px 16px",marginBottom:10}}>
       <div style={{marginBottom:10}}>
         <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:4,flexWrap:"wrap"}}>
           <span style={{fontWeight:800,color:t.text,fontSize:15}}>{c.clienteNombre}</span>
           {c._tipo==="producto"
             ?<span style={{fontSize:10,background:"#8b5cf6",color:"#fff",borderRadius:20,padding:"2px 8px",fontWeight:700}}>🛒 {c._etiqueta}</span>
-            :<span style={{fontSize:10,background:"#3b82f6",color:"#fff",borderRadius:20,padding:"2px 8px",fontWeight:700}}>💳 Crédito</span>}
+            :<span style={{fontSize:10,background:CELESTE,color:"#0B1F2E",borderRadius:20,padding:"2px 8px",fontWeight:700}}>💳 Crédito</span>}
         </div>
         <div style={{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap"}}>
           <span style={{fontSize:13,fontWeight:900,color:t.text}}>{fmt(c.proxCuota?.valorCuotaEditado||c.valorCuota)}</span>
@@ -4633,7 +4679,7 @@ const TarjetaCobro=({c,colorBorde,clients,t,onCobrar,onNotas,onReprogramar})=>{
           ✓ Cobrado
         </button>
         <button onClick={()=>onReprogramar&&onReprogramar(c)} title="Modificar fecha / monto"
-          style={{background:(c.proxCuota?.reprogramada||c.proxCuota?.notaCobro)?"#3b82f6":t.bg,color:(c.proxCuota?.reprogramada||c.proxCuota?.notaCobro)?"#fff":t.sub,border:`1px solid ${(c.proxCuota?.reprogramada||c.proxCuota?.notaCobro)?"#3b82f6":t.border}`,borderRadius:10,padding:"12px 14px",fontWeight:700,fontSize:14,cursor:"pointer"}}>
+          style={{background:(c.proxCuota?.reprogramada||c.proxCuota?.notaCobro)?CELESTE:t.bg,color:(c.proxCuota?.reprogramada||c.proxCuota?.notaCobro)?"#fff":t.sub,border:`1px solid ${(c.proxCuota?.reprogramada||c.proxCuota?.notaCobro)?CELESTE:t.border}`,borderRadius:10,padding:"12px 14px",fontWeight:700,fontSize:14,cursor:"pointer"}}>
           📅
         </button>
         <button onClick={()=>onNotas(c)}
@@ -4656,6 +4702,8 @@ export default function App(){
   const [dark,setDark]=useState(true);
   const [screen,setScreen]=useState("dashboard");
   const [fabOpen,setFabOpen]=useState(false);
+  const [fabModo,setFabModo]=useState("menu");
+  const [abrirNuevo,setAbrirNuevo]=useState(null);
   const [fabModal,setFabModal]=useState(null);
   const [filtroCobros,setFiltroCobros]=useState("todos"); // todos|vencidos|hoy|proximos
   const [modifCobroMob,setModifCobroMob]=useState(null);
@@ -4834,13 +4882,13 @@ export default function App(){
   };
 
   if(!loggedIn)return(
-    <div style={{minHeight:"100vh",background:t.bg,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"system-ui,sans-serif"}}>
+    <div style={{minHeight:"100vh",background:t.bg,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"'Manrope',system-ui,sans-serif"}}>
       <div style={{background:t.card,borderRadius:20,padding:"40px 44px",width:360,boxShadow:"0 32px 80px rgba(0,0,0,0.3)",border:`1px solid ${t.border}`}}>
         <div style={{textAlign:"center",marginBottom:32}}><div style={{fontSize:30,fontWeight:900,color:t.accent,letterSpacing:"-2px",marginBottom:4}}>Control<span style={{color:t.text}}>Credit</span></div><div style={{fontSize:13,color:t.sub}}>Sistema de Gestión Financiera</div></div>
         <div style={{marginBottom:14}}><label style={{display:"block",fontSize:11,fontWeight:700,color:t.sub,marginBottom:4,textTransform:"uppercase"}}>Usuario</label><input value={loginForm.user} onChange={e=>setLoginForm(f=>({...f,user:e.target.value}))} placeholder="Tu usuario" style={{width:"100%",padding:"10px 14px",borderRadius:10,border:`1px solid ${t.inputBorder}`,background:t.input,color:t.text,fontSize:14,outline:"none",boxSizing:"border-box"}} onKeyDown={e=>e.key==="Enter"&&doLogin()}/></div>
         <div style={{marginBottom:20}}><label style={{display:"block",fontSize:11,fontWeight:700,color:t.sub,marginBottom:4,textTransform:"uppercase"}}>Contraseña</label><input type="password" value={loginForm.pass} onChange={e=>setLoginForm(f=>({...f,pass:e.target.value}))} placeholder="Tu contraseña" style={{width:"100%",padding:"10px 14px",borderRadius:10,border:`1px solid ${t.inputBorder}`,background:t.input,color:t.text,fontSize:14,outline:"none",boxSizing:"border-box"}} onKeyDown={e=>e.key==="Enter"&&doLogin()}/></div>
         {loginErr&&<div style={{color:"#ef4444",fontSize:12,marginBottom:12,textAlign:"center"}}>{loginErr}</div>}
-        <button onClick={doLogin} style={{width:"100%",padding:"12px",borderRadius:10,border:"none",background:t.accent,color:"#fff",fontWeight:700,fontSize:15,cursor:"pointer"}}>Ingresar</button>
+        <button onClick={doLogin} style={{width:"100%",padding:"12px",borderRadius:10,border:"none",background:t.accent,color:t.onAccent,fontWeight:700,fontSize:15,cursor:"pointer"}}>Ingresar</button>
         <button onClick={()=>setShowRecuperar(true)} style={{width:"100%",background:"none",border:"none",color:t.sub,fontSize:12,cursor:"pointer",marginTop:14,textDecoration:"underline"}}>¿Olvidaste tu usuario o contraseña?</button>
 
         {/* Modal recuperar cuenta */}
@@ -4875,33 +4923,26 @@ export default function App(){
   // ── BIENVENIDA MÓVIL — tiene prioridad sobre la pantalla de carga ──
   if(mobile&&mostrarBienvenida){
     const hora=new Date().getHours();
-    const saludo=hora<12?"¡Buen día":hora<19?"¡Buenas tardes":"¡Buenas noches";
+    const saludo=hora<12?"Buen día":hora<19?"Buenas tardes":"Buenas noches";
     return(
-      <div style={{minHeight:"100vh",background:`linear-gradient(160deg,${t.sidebar} 0%,#0d1b3e 50%,${t.accent}30 100%)`,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",fontFamily:"'Segoe UI',system-ui,sans-serif",overflow:"hidden",position:"relative"}}>
-        <div style={{position:"absolute",width:300,height:300,borderRadius:"50%",background:`${t.accent}15`,top:-100,right:-100,animation:"pulseBig 3s ease-in-out infinite"}}/>
-        <div style={{position:"absolute",width:200,height:200,borderRadius:"50%",background:"#10b98115",bottom:-60,left:-60,animation:"pulseBig 3s ease-in-out 0.5s infinite"}}/>
+      <div style={{minHeight:"100vh",background:"#0B1F2E",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",fontFamily:"'Manrope','Segoe UI',system-ui,sans-serif",overflow:"hidden",position:"relative"}}>
         <div style={{animation:"bounceIn 0.7s ease both"}}>
-          <div style={{width:80,height:80,borderRadius:24,background:t.accent,display:"flex",alignItems:"center",justifyContent:"center",boxShadow:`0 12px 40px ${t.accent}60`,margin:"0 auto 24px",color:"#fff"}}>
-            <Icon name="coin" size={40}/>
-          </div>
+          <svg width="132" height="132" viewBox="0 0 92 92" role="img" aria-label="Logo de ControlCredit">
+            <circle cx="46" cy="46" r="36" fill="none" stroke="#14344B" strokeWidth="8"/>
+            <circle cx="46" cy="46" r="36" fill="none" stroke="#74ACDF" strokeWidth="8" strokeLinecap="round" transform="rotate(-90 46 46)" style={{strokeDasharray:"170 226",animation:"ringDraw 1.4s ease-out both"}}/>
+            <circle cx="72" cy="20" r="6" fill="#F6B40E" style={{animation:"sunPop 0.5s ease 1.1s both",transformOrigin:"72px 20px"}}/>
+            <text x="46" y="53" textAnchor="middle" fontSize="22" fontWeight="800" fill="#EAF3FB" fontFamily="Manrope,sans-serif">CC</text>
+          </svg>
         </div>
-        <div style={{textAlign:"center",animation:"fadeSlideUp2 0.6s ease 0.3s both"}}>
-          <div style={{fontSize:16,color:"#94a3b8",fontWeight:600,marginBottom:6}}>{saludo}!</div>
-          <div style={{fontSize:34,fontWeight:900,color:"#fff",marginBottom:4,letterSpacing:"-1px"}}>{usuarioActual?.nombre||""}</div>
-          <div style={{fontSize:13,color:"#64748b",fontWeight:600}}>Bienvenido a Control<span style={{color:t.accent}}>Credit</span></div>
-        </div>
-        <div style={{marginTop:40,animation:"fadeSlideUp2 0.6s ease 0.6s both"}}>
-          <div style={{display:"flex",gap:6}}>
-            {[0,1,2].map(i=>(
-              <div key={i} style={{width:10,height:10,borderRadius:"50%",background:t.accent,animation:`dotBounce 1s ease-in-out ${i*0.15}s infinite`}}/>
-            ))}
-          </div>
+        <div style={{textAlign:"center",animation:"fadeSlideUp2 0.6s ease 0.4s both",marginTop:16}}>
+          <div style={{fontSize:28,fontWeight:800,color:"#EAF3FB",letterSpacing:"-0.5px"}}>Control<span style={{color:"#74ACDF"}}>Credit</span></div>
+          <div style={{fontSize:15,color:"#9FB6C4",fontWeight:600,marginTop:8}}>{saludo}, {usuarioActual?.nombre||""}!</div>
         </div>
         <style>{`
           @keyframes bounceIn{0%{opacity:0;transform:scale(0.3)}50%{transform:scale(1.08)}70%{transform:scale(0.95)}100%{opacity:1;transform:scale(1)}}
           @keyframes fadeSlideUp2{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
-          @keyframes dotBounce{0%,100%{transform:translateY(0);opacity:0.5}50%{transform:translateY(-8px);opacity:1}}
-          @keyframes pulseBig{0%,100%{transform:scale(1);opacity:0.6}50%{transform:scale(1.15);opacity:1}}
+          @keyframes ringDraw{from{stroke-dasharray:0 226}to{stroke-dasharray:170 226}}
+          @keyframes sunPop{0%{opacity:0;transform:scale(0)}70%{transform:scale(1.3)}100%{opacity:1;transform:scale(1)}}
         `}</style>
       </div>
     );
@@ -4928,7 +4969,7 @@ export default function App(){
 
   if(suscripcionVencida){
     return(
-      <div style={{minHeight:"100vh",background:t.bg,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"'Segoe UI',system-ui,sans-serif",padding:20}}>
+      <div style={{minHeight:"100vh",background:t.bg,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"'Manrope','Segoe UI',system-ui,sans-serif",padding:20}}>
         <div style={{background:t.card,borderRadius:20,padding:"40px 36px",maxWidth:420,width:"100%",boxShadow:"0 24px 64px rgba(0,0,0,0.3)",border:`1px solid ${t.border}`,textAlign:"center"}}>
           <div style={{fontSize:52,marginBottom:16}}>🔒</div>
           <h1 style={{fontSize:22,fontWeight:900,color:t.text,margin:"0 0 8px"}}>Tu suscripción venció</h1>
@@ -4941,7 +4982,7 @@ export default function App(){
             <div style={{fontSize:12,color:t.sub,marginTop:4}}>Acceso completo · Todos tus datos guardados</div>
           </div>
           <button onClick={()=>alert("Acá irá el link de pago de Mercado Pago")}
-            style={{width:"100%",padding:"14px",borderRadius:12,border:"none",background:t.accent,color:"#fff",fontWeight:800,fontSize:16,cursor:"pointer",marginBottom:12}}>
+            style={{width:"100%",padding:"14px",borderRadius:12,border:"none",background:t.accent,color:t.onAccent,fontWeight:800,fontSize:16,cursor:"pointer",marginBottom:12}}>
             💳 Renovar suscripción
           </button>
           <p style={{fontSize:12,color:t.sub,margin:"0 0 16px"}}>
@@ -5033,19 +5074,19 @@ export default function App(){
     };
 
     return(
-      <div style={{display:"flex",flexDirection:"column",minHeight:"100vh",fontFamily:"'Segoe UI',system-ui,sans-serif",background:t.bg,color:t.text}}>
+      <div style={{display:"flex",flexDirection:"column",minHeight:"100vh",fontFamily:"'Manrope','Segoe UI',system-ui,sans-serif",background:t.bg,color:t.text}}>
 
         {/* Header móvil */}
         <header style={{background:t.sidebar,padding:"12px 16px",display:"flex",alignItems:"center",justifyContent:"space-between",position:"sticky",top:0,zIndex:100,boxShadow:"0 2px 12px rgba(0,0,0,0.3)"}}>
           <div style={{display:"flex",alignItems:"center",gap:8}}>
-            <div style={{width:28,height:28,borderRadius:8,background:t.accent,display:"flex",alignItems:"center",justifyContent:"center"}}><Icon name="coin" size={14}/></div>
+            <div style={{width:28,height:28,borderRadius:8,background:t.accent,color:t.onAccent,display:"flex",alignItems:"center",justifyContent:"center"}}><Icon name="coin" size={14}/></div>
             <span style={{fontSize:14,fontWeight:900,color:"#fff"}}>Control<span style={{color:t.accent}}>Credit</span></span>
           </div>
           <div style={{display:"flex",alignItems:"center",gap:8}}>
             {alertCount>0&&<div style={{background:"#ef4444",color:"#fff",borderRadius:20,padding:"2px 8px",fontSize:11,fontWeight:700}}>{alertCount}</div>}
             <button onClick={()=>setMobile(false)} style={{background:"none",border:"1px solid #ffffff20",borderRadius:6,padding:"4px 8px",cursor:"pointer",color:"#94a3b8",fontSize:10,fontWeight:600}}>🖥 PC</button>
             <button onClick={()=>setDark(d=>!d)} style={{background:"none",border:"none",cursor:"pointer",color:"#94a3b8",padding:4}}><Icon name={dark?"sun":"moon"} size={16}/></button>
-            <div style={{width:28,height:28,borderRadius:"50%",background:t.accent,display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontWeight:700,fontSize:12}}>{(usuarioActual?.nombre||"A")[0].toUpperCase()}</div>
+            <div style={{width:28,height:28,borderRadius:"50%",background:t.accent,display:"flex",alignItems:"center",justifyContent:"center",color:t.onAccent,fontWeight:700,fontSize:12}}>{(usuarioActual?.nombre||"A")[0].toUpperCase()}</div>
           </div>
         </header>
 
@@ -5064,7 +5105,7 @@ export default function App(){
         )}
 
         {/* Contenido móvil */}
-        <main style={{flex:1,padding:"14px 14px 90px",overflowY:"auto"}}>
+        <main style={{flex:1,padding:"14px 14px 110px",overflowY:"auto"}}>
 
           {/* ── PANTALLA COBROS DEL DÍA ── */}
           {screen==="cobros"&&(()=>{
@@ -5074,13 +5115,13 @@ export default function App(){
             const pieData=[
               {name:"Vencidos",value:cobrosVencidos.length,monto:totalVencidosMonto,color:"#ef4444",id:"vencidos"},
               {name:"Hoy",value:cobrosHoy.length,monto:totalHoy,color:"#10b981",id:"hoy"},
-              {name:"Próximos",value:cobrosMañana.length,monto:totalProximosMonto,color:"#3b82f6",id:"proximos"},
+              {name:"Próximos",value:cobrosMañana.length,monto:totalProximosMonto,color:CELESTE,id:"proximos"},
             ].filter(d=>d.value>0);
             const filtroInfo={
               todos:{label:"Todos",color:t.accent,count:totalTodos,monto:totalVencidosMonto+totalHoy+totalProximosMonto},
               vencidos:{label:"Vencidos",color:"#ef4444",count:cobrosVencidos.length,monto:totalVencidosMonto},
               hoy:{label:"Vencen hoy",color:"#10b981",count:cobrosHoy.length,monto:totalHoy},
-              proximos:{label:"Próximos 1-3 días",color:"#3b82f6",count:cobrosMañana.length,monto:totalProximosMonto},
+              proximos:{label:"Próximos 1-3 días",color:CELESTE,count:cobrosMañana.length,monto:totalProximosMonto},
             }[filtroCobros];
             return(
             <div>
@@ -5124,7 +5165,7 @@ export default function App(){
                       {[
                         {id:"vencidos",icon:"🔴",label:"Vencidos",count:cobrosVencidos.length,color:"#ef4444"},
                         {id:"hoy",icon:"🟢",label:"Hoy",count:cobrosHoy.length,color:"#10b981"},
-                        {id:"proximos",icon:"🔵",label:"Próximos",count:cobrosMañana.length,color:"#3b82f6"},
+                        {id:"proximos",icon:"🔵",label:"Próximos",count:cobrosMañana.length,color:CELESTE},
                       ].map(f=>(
                         <button key={f.id} onClick={()=>setFiltroCobros(filtroCobros===f.id?"todos":f.id)}
                           style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"8px 10px",borderRadius:8,border:`2px solid ${filtroCobros===f.id?f.color:t.border}`,background:filtroCobros===f.id?`${f.color}15`:"transparent",cursor:"pointer",opacity:f.count===0?0.4:1}}>
@@ -5172,11 +5213,11 @@ export default function App(){
 
               {(filtroCobros==="todos"||filtroCobros==="proximos")&&cobrosMañana.length>0&&(
                 <div style={{marginBottom:18}}>
-                  <div style={{fontSize:11,fontWeight:700,color:"#3b82f6",textTransform:"uppercase",letterSpacing:"0.05em",marginBottom:10,display:"flex",alignItems:"center",gap:6}}>
-                    <span style={{width:8,height:8,borderRadius:"50%",background:"#3b82f6",display:"inline-block"}}/>
+                  <div style={{fontSize:11,fontWeight:700,color:CELESTE,textTransform:"uppercase",letterSpacing:"0.05em",marginBottom:10,display:"flex",alignItems:"center",gap:6}}>
+                    <span style={{width:8,height:8,borderRadius:"50%",background:CELESTE,display:"inline-block"}}/>
                     PRÓXIMOS (1-3 DÍAS) — {cobrosMañana.length}
                   </div>
-                  {cobrosMañana.map(c=><TarjetaCobro key={`${c._tipo}-${c.id}`} c={c} clients={clients} t={t} onCobrar={marcarCobradoMob} onNotas={setNotasCobro} onReprogramar={setModifCobroMob} colorBorde="#3b82f6"/>)}
+                  {cobrosMañana.map(c=><TarjetaCobro key={`${c._tipo}-${c.id}`} c={c} clients={clients} t={t} onCobrar={marcarCobradoMob} onNotas={setNotasCobro} onReprogramar={setModifCobroMob} colorBorde={CELESTE}/>)}
                 </div>
               )}
 
@@ -5194,8 +5235,8 @@ export default function App(){
 
           {screen==="dashboard"&&<Dashboard clients={clients} creditos={creditos} setCreditos={setCreditos} productos={productos} setProductos={setProductos} ventasContado={ventasContado} t={t}/>}
           {screen==="clientes"&&<Clientes clients={clients} setClients={setClients} creditos={creditos} setCreditos={setCreditos} productos={productos} usuarioActual={usuarioActual} soloVer={soloVer} prefill={prefillCliente} onPrefillUsado={()=>setPrefillCliente(null)} t={t}/>}
-          {screen==="creditos"&&<Creditos creditos={creditos} setCreditos={setCreditos} clients={clients} productos={productos} usuarioActual={usuarioActual} soloVer={soloVer} t={t}/>}
-          {screen==="productos"&&<Productos productos={productos} setProductos={setProductos} ventasContado={ventasContado} setVentasContado={setVentasContado} clients={clients} creditos={creditos} usuarioActual={usuarioActual} soloVer={soloVer} t={t}/>}
+          {screen==="creditos"&&<Creditos creditos={creditos} setCreditos={setCreditos} clients={clients} productos={productos} usuarioActual={usuarioActual} soloVer={soloVer} abrirNuevo={abrirNuevo} onNuevoUsado={()=>setAbrirNuevo(null)} t={t}/>}
+          {screen==="productos"&&<Productos productos={productos} setProductos={setProductos} ventasContado={ventasContado} setVentasContado={setVentasContado} clients={clients} creditos={creditos} usuarioActual={usuarioActual} soloVer={soloVer} abrirNuevo={abrirNuevo} onNuevoUsado={()=>setAbrirNuevo(null)} t={t}/>}
           {screen==="cartera"&&<Cartera creditos={creditos} productos={productos} clients={clients} t={t}/>}
           {screen==="historial"&&<Historial creditos={creditos} productos={productos} ventasContado={ventasContado} clients={clients} t={t}/>}
           {screen==="solicitudes"&&esAdmin&&<PanelSolicitudes clients={clients} setClients={setClients} usuarioActual={usuarioActual} setScreen={setScreen} onCambio={setSolNuevas} onAprobar={(f)=>{setPrefillCliente(f);setScreen("clientes");}} t={t}/>}
@@ -5208,91 +5249,94 @@ export default function App(){
           {screen==="papelera"&&<Papelera setCreditos={setCreditos} setProductos={setProductos} t={t}/>}
         </main>
 
-        {/* ── BARRA NAV INFERIOR ── */}
-        <nav style={{position:"fixed",bottom:0,left:0,right:0,background:t.sidebar,borderTop:"1px solid #ffffff15",display:"flex",justifyContent:"space-around",padding:"6px 0 8px",zIndex:200,boxShadow:"0 -4px 20px rgba(0,0,0,0.3)"}}>
+        {/* ── BARRA FLOTANTE INFERIOR (con botón + central) ── */}
+        <nav style={{position:"fixed",left:14,right:14,bottom:14,zIndex:200,background:t.card,borderRadius:32,display:"flex",alignItems:"center",padding:"8px 8px",boxShadow:"0 12px 32px rgba(0,0,0,0.38)",border:`1px solid ${t.border}`}}>
           {[
             {id:"cobros",label:"Cobros",icon:"coin"},
             {id:"clientes",label:"Clientes",icon:"users"},
-            {id:"dashboard",label:"Dashboard",icon:"dashboard"},
-            {id:"creditos",label:"Créditos",icon:"creditos"},
-            {id:"alertas",label:"Alertas",icon:"alert"},
           ].map(n=>(
             <button key={n.id} onClick={()=>{setScreen(n.id);setFabOpen(false);}}
-              style={{display:"flex",flexDirection:"column",alignItems:"center",gap:2,padding:"4px 8px",background:"none",border:"none",cursor:"pointer",color:screen===n.id?t.accent:t.sidebarText,flex:1,position:"relative"}}>
+              style={{display:"flex",flexDirection:"column",alignItems:"center",gap:2,padding:"4px 2px",background:"none",border:"none",cursor:"pointer",color:screen===n.id?t.accent:t.sub,flex:1,position:"relative"}}>
               {n.id==="cobros"&&cobrosHoy.length>0&&screen!=="cobros"
-                ?<div style={{position:"relative"}}><Icon name={n.icon} size={20}/><span style={{position:"absolute",top:-4,right:-6,background:"#10b981",color:"#fff",borderRadius:10,padding:"0 4px",fontSize:9,fontWeight:700}}>{cobrosHoy.length}</span></div>
-                :<Icon name={n.icon} size={20}/>}
-              <span style={{fontSize:9,fontWeight:screen===n.id?700:400,whiteSpace:"nowrap"}}>{n.label}</span>
-              {n.id==="alertas"&&alertCount>0&&<span style={{position:"absolute",top:0,right:"20%",background:"#ef4444",color:"#fff",borderRadius:10,padding:"0 4px",fontSize:9,fontWeight:700}}>{alertCount}</span>}
+                ?<div style={{position:"relative"}}><Icon name={n.icon} size={21}/><span style={{position:"absolute",top:-5,right:-8,background:"#10b981",color:"#fff",borderRadius:10,padding:"0 4px",fontSize:9,fontWeight:700}}>{cobrosHoy.length}</span></div>
+                :<Icon name={n.icon} size={21}/>}
+              <span style={{fontSize:10,fontWeight:screen===n.id?800:500,whiteSpace:"nowrap"}}>{n.label}</span>
             </button>
           ))}
-          <button onClick={()=>setFabOpen(o=>!o)}
-            style={{display:"flex",flexDirection:"column",alignItems:"center",gap:2,padding:"4px 8px",background:"none",border:"none",cursor:"pointer",color:fabOpen?t.accent:t.sidebarText,flex:1}}>
-            <Icon name="menu" size={20}/>
-            <span style={{fontSize:9,fontWeight:400}}>Más</span>
+          <div style={{flex:1,display:"flex",justifyContent:"center"}}>
+            <button aria-label="Crear nuevo" onClick={()=>{if(fabOpen&&fabModo==="nuevo")setFabOpen(false);else{setFabModo("nuevo");setFabOpen(true);}}}
+              style={{width:56,height:56,minHeight:56,borderRadius:"50%",background:t.accent,color:t.onAccent,border:`4px solid ${t.bg}`,marginTop:-30,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",fontSize:30,fontWeight:400,lineHeight:1,padding:0,boxShadow:"0 6px 18px rgba(0,0,0,0.35)",transform:fabOpen&&fabModo==="nuevo"?"rotate(45deg)":"none",transition:"transform 0.2s"}}>
+              +
+            </button>
+          </div>
+          <button onClick={()=>{setScreen("creditos");setFabOpen(false);}}
+            style={{display:"flex",flexDirection:"column",alignItems:"center",gap:2,padding:"4px 2px",background:"none",border:"none",cursor:"pointer",color:screen==="creditos"?t.accent:t.sub,flex:1}}>
+            <Icon name="creditos" size={21}/>
+            <span style={{fontSize:10,fontWeight:screen==="creditos"?800:500,whiteSpace:"nowrap"}}>Créditos</span>
+          </button>
+          <button onClick={()=>{if(fabOpen&&fabModo==="menu")setFabOpen(false);else{setFabModo("menu");setFabOpen(true);}}}
+            style={{display:"flex",flexDirection:"column",alignItems:"center",gap:2,padding:"4px 2px",background:"none",border:"none",cursor:"pointer",color:fabOpen&&fabModo==="menu"?t.accent:t.sub,flex:1,position:"relative"}}>
+            <Icon name="menu" size={21}/>
+            <span style={{fontSize:10,fontWeight:500,whiteSpace:"nowrap"}}>Más</span>
+            {(alertCount+(esAdmin?solNuevas:0))>0&&<span style={{position:"absolute",top:0,right:"18%",background:"#ef4444",color:"#fff",borderRadius:10,padding:"0 4px",fontSize:9,fontWeight:700}}>{alertCount+(esAdmin?solNuevas:0)}</span>}
           </button>
         </nav>
 
-        {/* ── FAB — Botón flotante agregar ── */}
-        {!fabOpen&&(
-          <button
-            onClick={()=>setFabOpen(true)}
-            style={{position:"fixed",bottom:72,right:16,zIndex:300,width:52,height:52,borderRadius:"50%",background:t.accent,color:"#fff",border:"none",cursor:"pointer",boxShadow:"0 4px 20px rgba(59,130,246,0.5)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:26,fontWeight:300,transition:"transform 0.2s"}}
-            onTouchStart={e=>e.currentTarget.style.transform="scale(0.92)"}
-            onTouchEnd={e=>e.currentTarget.style.transform="scale(1)"}>
-            +
-          </button>
-        )}
-
-        {/* ── FAB ABIERTO — opciones ── */}
+        {/* ── HOJA: crear nuevo / menú completo ── */}
         {fabOpen&&(
           <>
-            {/* Overlay para cerrar */}
-            <div onClick={()=>setFabOpen(false)} style={{position:"fixed",inset:0,zIndex:290,background:"rgba(0,0,0,0.4)",backdropFilter:"blur(2px)"}}/>
-
-            {/* Acciones rápidas agregar */}
-            <div style={{position:"fixed",bottom:72,right:16,zIndex:300,display:"flex",flexDirection:"column",gap:10,alignItems:"flex-end"}}>
-              {[
-                {label:"Nuevo cliente",icon:"👤",color:"#10b981",action:()=>{setScreen("clientes");setFabOpen(false);}},
-                {label:"Nuevo crédito",icon:"💳",color:"#3b82f6",action:()=>{setScreen("creditos");setFabOpen(false);}},
-                {label:"Nueva venta financiada",icon:"🛒",color:"#8b5cf6",action:()=>{setScreen("productos");setFabOpen(false);}},
-                {label:"Venta de contado",icon:"💵",color:"#f59e0b",action:()=>{setScreen("productos");setFabOpen(false);}},
-              ].map((op,i)=>(
-                <div key={i} style={{display:"flex",alignItems:"center",gap:10,animation:`fadeSlideUp 0.15s ease ${i*0.04}s both`}}>
-                  <span style={{background:t.card,color:t.text,borderRadius:10,padding:"8px 14px",fontWeight:700,fontSize:13,boxShadow:"0 2px 12px rgba(0,0,0,0.2)",border:`1px solid ${t.border}`,whiteSpace:"nowrap"}}>{op.label}</span>
-                  <button onClick={op.action}
-                    style={{width:46,height:46,borderRadius:"50%",background:op.color,color:"#fff",border:"none",cursor:"pointer",boxShadow:`0 4px 14px ${op.color}60`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,flexShrink:0}}>
-                    {op.icon}
-                  </button>
-                </div>
-              ))}
-              {/* Opciones de navegación */}
-              <div style={{width:"100%",height:1,background:"#ffffff20",margin:"4px 0"}}/>
-              {[
-                {label:"Historial",icon:"📅",action:()=>{setScreen("historial");setFabOpen(false);}},
-                {label:"Seguimiento",icon:"🔔",action:()=>{setScreen("seguimiento");setFabOpen(false);}},
-                ...(esAdmin?[{label:solNuevas>0?`Solicitudes (${solNuevas})`:"Solicitudes",icon:"📥",action:()=>{setScreen("solicitudes");setFabOpen(false);}}]:[]),
-                {label:"Notas",icon:"📝",action:()=>{setScreen("notas");setFabOpen(false);}},
-                {label:"Calificación",icon:"⭐",action:()=>{setScreen("perfiles");setFabOpen(false);}},
-                {label:"Presupuesto",icon:"🧮",action:()=>{setScreen("presupuesto");setFabOpen(false);}},
-                {label:"Cartera",icon:"💼",action:()=>{setScreen("cartera");setFabOpen(false);}},
-                {label:"Papelera",icon:"🗑",action:()=>{setScreen("papelera");setFabOpen(false);}},
-                ...(esAdmin?[{label:"Usuarios",icon:"👥",action:()=>{setScreen("usuarios");setFabOpen(false);}}]:[]),
-                {label:"Cerrar sesión",icon:"🚪",color:"#ef4444",action:()=>{setLoggedIn(false);setUsuarioActual(null);setAllClients([]);setAllCreditos([]);setAllProductos([]);}},
-              ].map((op,i)=>(
-                <div key={i} style={{display:"flex",alignItems:"center",gap:10}}>
-                  <span style={{background:t.card,color:op.color||t.text,borderRadius:10,padding:"8px 14px",fontWeight:600,fontSize:13,boxShadow:"0 2px 12px rgba(0,0,0,0.15)",border:`1px solid ${t.border}`,whiteSpace:"nowrap"}}>{op.label}</span>
-                  <button onClick={op.action}
-                    style={{width:46,height:46,borderRadius:"50%",background:op.color||t.card,color:op.color?"#fff":t.text,border:`1px solid ${op.color||t.border}`,cursor:"pointer",boxShadow:"0 2px 10px rgba(0,0,0,0.15)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,flexShrink:0}}>
-                    {op.icon}
-                  </button>
-                </div>
-              ))}
-              {/* X para cerrar */}
-              <button onClick={()=>setFabOpen(false)}
-                style={{width:52,height:52,borderRadius:"50%",background:"#ef4444",color:"#fff",border:"none",cursor:"pointer",boxShadow:"0 4px 16px rgba(239,68,68,0.4)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:22,fontWeight:300,alignSelf:"flex-end"}}>
-                ✕
-              </button>
+            <div onClick={()=>setFabOpen(false)} style={{position:"fixed",inset:0,zIndex:290,background:"rgba(4,12,20,0.55)",backdropFilter:"blur(3px)"}}/>
+            <div style={{position:"fixed",left:14,right:14,bottom:92,zIndex:300,background:t.card,borderRadius:28,padding:"16px 14px",border:`1px solid ${t.border}`,boxShadow:"0 18px 44px rgba(0,0,0,0.45)",maxHeight:"68vh",overflowY:"auto",animation:"fadeSlideUp 0.18s ease both"}}>
+              {fabModo==="nuevo"?(
+                <>
+                  <div style={{fontSize:13,fontWeight:800,color:t.sub,margin:"0 4px 10px"}}>¿Qué querés crear?</div>
+                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+                    {[
+                      {label:"Nuevo cliente",icon:"👤",color:"#10b981",action:()=>{setPrefillCliente({});setScreen("clientes");}},
+                      {label:"Nuevo crédito",icon:"💳",color:CELESTE,action:()=>{setAbrirNuevo("credito");setScreen("creditos");}},
+                      {label:"Venta financiada",icon:"🛒",color:"#8b5cf6",action:()=>{setAbrirNuevo("venta");setScreen("productos");}},
+                      {label:"Venta de contado",icon:"💵",color:"#f59e0b",action:()=>{setAbrirNuevo("contado");setScreen("productos");}},
+                    ].map((op,i)=>(
+                      <button key={i} onClick={()=>{op.action();setFabOpen(false);}}
+                        style={{background:t.bg,border:"none",borderRadius:20,padding:"16px 10px",cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",gap:8,color:t.text,fontWeight:700,fontSize:13,minHeight:92}}>
+                        <span style={{width:44,height:44,borderRadius:"50%",background:op.color+"28",display:"flex",alignItems:"center",justifyContent:"center",fontSize:22}}>{op.icon}</span>
+                        {op.label}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ):(
+                <>
+                  <div style={{fontSize:13,fontWeight:800,color:t.sub,margin:"0 4px 10px"}}>Todas las secciones</div>
+                  <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8}}>
+                    {[
+                      {label:"Dashboard",icon:"📊",id:"dashboard"},
+                      {label:"Alertas",icon:"🚨",id:"alertas",badge:alertCount},
+                      {label:"Ventas",icon:"🛒",id:"productos"},
+                      {label:"Historial",icon:"📅",id:"historial"},
+                      {label:"Seguimiento",icon:"🔔",id:"seguimiento"},
+                      ...(esAdmin?[{label:"Solicitudes",icon:"📥",id:"solicitudes",badge:solNuevas}]:[]),
+                      {label:"Notas",icon:"📝",id:"notas"},
+                      {label:"Calificación",icon:"⭐",id:"perfiles"},
+                      {label:"Presupuesto",icon:"🧮",id:"presupuesto"},
+                      {label:"Cartera",icon:"💼",id:"cartera"},
+                      {label:"Papelera",icon:"🗑",id:"papelera"},
+                      ...(esAdmin?[{label:"Usuarios",icon:"👥",id:"usuarios"}]:[]),
+                    ].map(op=>(
+                      <button key={op.id} onClick={()=>{setScreen(op.id);setFabOpen(false);}}
+                        style={{position:"relative",background:screen===op.id?t.accent+"26":t.bg,border:screen===op.id?`1px solid ${t.accent}`:"1px solid transparent",borderRadius:18,padding:"12px 4px",cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",gap:5,color:t.text,fontWeight:700,fontSize:11,minHeight:78}}>
+                        <span style={{fontSize:22}}>{op.icon}</span>
+                        {op.label}
+                        {op.badge>0&&<span style={{position:"absolute",top:6,right:8,background:"#ef4444",color:"#fff",borderRadius:10,padding:"0 5px",fontSize:10,fontWeight:700}}>{op.badge}</span>}
+                      </button>
+                    ))}
+                    <button onClick={()=>{setFabOpen(false);setLoggedIn(false);setUsuarioActual(null);setAllClients([]);setAllCreditos([]);setAllProductos([]);}}
+                      style={{background:"#ef444418",border:"1px solid transparent",borderRadius:18,padding:"12px 4px",cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",gap:5,color:"#ef4444",fontWeight:700,fontSize:11,minHeight:78}}>
+                      <span style={{fontSize:22}}>🚪</span>Cerrar sesión
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           </>
         )}
@@ -5338,7 +5382,7 @@ export default function App(){
 
   // ── MODO ESCRITORIO ───────────────────────────────────────────────────────────
   return(
-    <div style={{display:"flex",minHeight:"100vh",fontFamily:"'Segoe UI',system-ui,sans-serif",background:t.bg,color:t.text}}>
+    <div style={{display:"flex",minHeight:"100vh",fontFamily:"'Manrope','Segoe UI',system-ui,sans-serif",background:t.bg,color:t.text}}>
       <div style={{width:sideOpen?220:64,background:t.sidebar,display:"flex",flexDirection:"column",transition:"width 0.2s",flexShrink:0,position:"sticky",top:0,height:"100vh",overflow:"hidden"}}>
         <div style={{padding:"20px 16px",display:"flex",alignItems:"center",gap:10,borderBottom:"1px solid #ffffff10"}}>
           <div style={{width:34,height:34,borderRadius:10,background:t.accent,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Icon name="coin" size={17}/></div>
@@ -5376,7 +5420,7 @@ export default function App(){
             {!esAndres&&diasRestantes!==null&&diasRestantes<=5&&diasRestantes>0&&<div style={{display:"flex",alignItems:"center",gap:6,background:"#fef3c7",color:"#92400e",borderRadius:8,padding:"4px 10px",fontSize:12,fontWeight:700}}>⏰ Tu suscripción vence en {diasRestantes} día{diasRestantes!==1?"s":""}</div>}
             {alertCount>0&&<div style={{display:"flex",alignItems:"center",gap:6,background:"#fef3c7",color:"#92400e",borderRadius:8,padding:"4px 10px",fontSize:12,fontWeight:600}}><Icon name="alert" size={14}/>{alertCount} alertas</div>}
             <div style={{display:"flex",alignItems:"center",gap:8}}>
-              <div style={{width:32,height:32,borderRadius:"50%",background:t.accent,display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontWeight:700,fontSize:13}}>{(usuarioActual?.nombre||"A")[0].toUpperCase()}</div>
+              <div style={{width:32,height:32,borderRadius:"50%",background:t.accent,display:"flex",alignItems:"center",justifyContent:"center",color:t.onAccent,fontWeight:700,fontSize:13}}>{(usuarioActual?.nombre||"A")[0].toUpperCase()}</div>
               {sideOpen&&<span style={{fontSize:12,color:t.sub}}>{usuarioActual?.nombre}</span>}
             </div>
           </div>
@@ -5384,8 +5428,8 @@ export default function App(){
         <main style={{flex:1,padding:"26px",overflowY:"auto"}}>
           {screen==="dashboard"&&<Dashboard clients={clients} creditos={creditos} setCreditos={setCreditos} productos={productos} setProductos={setProductos} ventasContado={ventasContado} t={t}/>}
           {screen==="clientes"&&<Clientes clients={clients} setClients={setClients} creditos={creditos} setCreditos={setCreditos} productos={productos} usuarioActual={usuarioActual} soloVer={soloVer} prefill={prefillCliente} onPrefillUsado={()=>setPrefillCliente(null)} t={t}/>}
-          {screen==="creditos"&&<Creditos creditos={creditos} setCreditos={setCreditos} clients={clients} productos={productos} usuarioActual={usuarioActual} soloVer={soloVer} t={t}/>}
-          {screen==="productos"&&<Productos productos={productos} setProductos={setProductos} ventasContado={ventasContado} setVentasContado={setVentasContado} clients={clients} creditos={creditos} usuarioActual={usuarioActual} soloVer={soloVer} t={t}/>}
+          {screen==="creditos"&&<Creditos creditos={creditos} setCreditos={setCreditos} clients={clients} productos={productos} usuarioActual={usuarioActual} soloVer={soloVer} abrirNuevo={abrirNuevo} onNuevoUsado={()=>setAbrirNuevo(null)} t={t}/>}
+          {screen==="productos"&&<Productos productos={productos} setProductos={setProductos} ventasContado={ventasContado} setVentasContado={setVentasContado} clients={clients} creditos={creditos} usuarioActual={usuarioActual} soloVer={soloVer} abrirNuevo={abrirNuevo} onNuevoUsado={()=>setAbrirNuevo(null)} t={t}/>}
           {screen==="cartera"&&<Cartera creditos={creditos} productos={productos} clients={clients} t={t}/>}
           {screen==="historial"&&<Historial creditos={creditos} productos={productos} ventasContado={ventasContado} clients={clients} t={t}/>}
           {screen==="solicitudes"&&esAdmin&&<PanelSolicitudes clients={clients} setClients={setClients} usuarioActual={usuarioActual} setScreen={setScreen} onCambio={setSolNuevas} onAprobar={(f)=>{setPrefillCliente(f);setScreen("clientes");}} t={t}/>}

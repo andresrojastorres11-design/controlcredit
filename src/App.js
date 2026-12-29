@@ -78,6 +78,93 @@ const clientFromDB=(r)=>({id:r.id,nombre:r.nombre,apellido:r.apellido,dni:r.dni|
 const creditoFromDB=(r)=>({id:r.id,clienteId:r.cliente_id,clienteNombre:r.cliente_nombre,monto:r.monto,totalCobrar:r.total_cobrar,ganancia:r.ganancia,cuotas:r.cuotas,cuotasPagadas:r.cuotas_pagadas||0,valorCuota:r.valor_cuota,saldoCobrado:r.saldo_cobrado||0,saldoPendiente:r.saldo_pendiente,frecuencia:r.frecuencia,fechaOtorg:r.fecha_otorg,proximoPago:r.proximo_pago,estado:r.estado,comentarios:r.comentarios||"",historial:r.historial||[],detalleCuotas:r.detalle_cuotas||[],usuarioId:r.usuario_id||0,pagareUrl:r.pagare_url||""});
 const productoFromDB=(r)=>({id:r.id,clienteId:r.cliente_id,clienteNombre:r.cliente_nombre,producto:r.producto,inversion:r.inversion,precioFinanciado:r.precio_financiado,ganancia:r.ganancia,cuotas:r.cuotas,cuotasPagadas:r.cuotas_pagadas||0,saldoCobrado:r.saldo_cobrado||0,saldoPendiente:r.saldo_pendiente||r.precio_financiado||0,valorCuota:r.valor_cuota||Math.round((r.precio_financiado||0)/(r.cuotas||1)),estado:r.estado,frecuencia:r.frecuencia,usuarioId:r.usuario_id||0,detalleCuotas:r.detalle_cuotas||[],fechaOtorg:r.fecha_otorg||"",proximoPago:r.proximo_pago||"",entrega:r.entrega||0,comentarios:r.comentarios||"",historial:r.historial||[]});
 
+// ── LOGO (círculo dividido) ──────────────────────────────────────────────────
+const LogoCC=({size=32,a="#4A93D8",b="#FFFFFF",c="#0B1F2E",d="#E3B65B"})=>(
+  <svg width={size} height={size} viewBox="0 0 48 48" role="img" aria-label="Logo de ControlCredit" style={{flexShrink:0,display:"block"}}>
+    <circle cx="24" cy="24" r="20" fill={a}/>
+    <path d="M24 4a20 20 0 0 0 0 40z" fill={b}/>
+    <circle cx="24" cy="24" r="8" fill={c}/>
+    <circle cx="24" cy="24" r="3" fill={d}/>
+  </svg>
+);
+
+// ── BIENVENIDA MÓVIL: personita abriendo la bóveda ──────────────────────────
+const BovedaBienvenida=({nombre,saludo,onSkip})=>{
+  const [esc2,setEsc2]=useState(()=>Math.min(1.6,(window.innerWidth||360)/268,(window.innerHeight||700)/488));
+  useEffect(()=>{
+    const f=()=>setEsc2(Math.min(1.6,window.innerWidth/268,window.innerHeight/488));
+    window.addEventListener("resize",f);return()=>window.removeEventListener("resize",f);
+  },[]);
+  const nom=String(nombre||"").trim().split(" ")[0];
+  const nomShow=nom?nom.charAt(0).toUpperCase()+nom.slice(1):"";
+  return(
+    <div onClick={onSkip} style={{minHeight:"100vh",background:"linear-gradient(180deg,#0B1F2E 0%,#0d2740 70%,#0a1b2b 100%)",display:"flex",alignItems:"center",justifyContent:"center",overflow:"hidden",position:"relative",fontFamily:"'Manrope','Segoe UI',system-ui,sans-serif",perspective:"1100px"}}>
+      <div style={{position:"absolute",left:0,right:0,bottom:0,height:"13%",background:"#081827"}}/>
+      <div className="bv-run" style={{width:268,height:488,position:"relative",transform:`scale(${esc2})`,transformOrigin:"center center",perspective:900}}>
+        <div className="bv-light"/>
+        <div className="bv-hello"><b>{saludo}, {nomShow}</b><span>Tu caja está lista</span></div>
+        <div className="bv-wall"/>
+        <div className="bv-door">
+          <svg viewBox="0 0 176 176" style={{width:"100%",height:"100%",display:"block"}}>
+            <defs><radialGradient id="bvmg" cx="40%" cy="35%"><stop offset="0" stopColor="#3a6d9c"/><stop offset="1" stopColor="#16324b"/></radialGradient></defs>
+            <circle cx="88" cy="88" r="88" fill="url(#bvmg)"/>
+            <circle cx="88" cy="88" r="79" fill="none" stroke="#7DB8F0" strokeOpacity=".5" strokeWidth="2"/>
+            <rect className="bv-bolt" x="82" y="3" width="12" height="14" rx="3" fill="#E3B65B" style={{"--bx":"0px","--by":"10px"}}/>
+            <rect className="bv-bolt" x="82" y="159" width="12" height="14" rx="3" fill="#E3B65B" style={{"--bx":"0px","--by":"-10px"}}/>
+            <rect className="bv-bolt" x="3" y="82" width="14" height="12" rx="3" fill="#E3B65B" style={{"--bx":"10px","--by":"0px"}}/>
+            <rect className="bv-bolt" x="159" y="82" width="14" height="12" rx="3" fill="#E3B65B" style={{"--bx":"-10px","--by":"0px"}}/>
+            <circle cx="88" cy="88" r="46" fill="#0e2840" stroke="#4A93D8" strokeWidth="3"/>
+            <circle cx="88" cy="88" r="14" fill="#4A93D8"/><path d="M88 74a14 14 0 0 0 0 28z" fill="#fff"/><circle cx="88" cy="88" r="6" fill="#0B1F2E"/><circle cx="88" cy="88" r="2.4" fill="#E3B65B"/>
+            <circle cx="100" cy="126" r="12" fill="#0a1b2b" stroke="#E3B65B" strokeWidth="2"/>
+            <g className="bv-lever"><rect x="100" y="122" width="22" height="8" rx="4" fill="#E3B65B"/></g>
+          </svg>
+        </div>
+        <svg className="bv-person" viewBox="0 0 120 300">
+          <g className="bv-armR"><path d="M92 74 L110 132" stroke="#fff" strokeWidth="13" strokeLinecap="round"/><circle cx="110" cy="134" r="8" fill="#fff"/></g>
+          <rect x="36" y="150" width="20" height="112" rx="9" fill="#dce8f4"/><rect x="64" y="150" width="20" height="112" rx="9" fill="#dce8f4"/>
+          <rect x="30" y="258" width="30" height="12" rx="6" fill="#4A93D8"/><rect x="60" y="258" width="30" height="12" rx="6" fill="#4A93D8"/>
+          <rect x="24" y="58" width="72" height="104" rx="16" fill="#fff"/>
+          <rect x="24" y="58" width="72" height="14" rx="7" fill="#4A93D8"/>
+          <circle cx="60" cy="86" r="9" fill="#4A93D8"/><path d="M60 77a9 9 0 0 0 0 18z" fill="#fff" stroke="#4A93D8" strokeWidth=".8"/><circle cx="60" cy="86" r="3.6" fill="#0B1F2E"/><circle cx="60" cy="86" r="1.3" fill="#E3B65B"/>
+          <text x="60" y="112" textAnchor="middle" fontFamily="Arial,sans-serif" fontSize="10" fontWeight="800" fill="#0B1F2E">Control<tspan fill="#4A93D8">Credit</tspan></text>
+          <text x="60" y="130" textAnchor="middle" fontFamily="Arial,sans-serif" fontSize={nomShow.length>9?8.5:11} fontWeight="600" fill="#2F6FB5">{nomShow.slice(0,14)}</text>
+          <rect x="53" y="46" width="14" height="14" rx="6" fill="#fff"/>
+          <circle cx="60" cy="30" r="22" fill="#fff"/>
+          <circle cx="52" cy="29" r="2.3" fill="#0B1F2E"/><circle cx="68" cy="29" r="2.3" fill="#0B1F2E"/><path d="M52 38q8 6 16 0" fill="none" stroke="#0B1F2E" strokeWidth="2.2" strokeLinecap="round"/>
+          <g className="bv-armL"><path d="M28 74 L8 134" stroke="#fff" strokeWidth="13" strokeLinecap="round"/><circle cx="7" cy="136" r="8" fill="#fff"/></g>
+        </svg>
+      </div>
+      <div style={{position:"absolute",bottom:18,left:0,right:0,textAlign:"center",fontSize:11,color:"#5f7f98"}}>Tocá para entrar</div>
+      <style>{`
+        .bv-light{position:absolute;left:88px;top:155px;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:radial-gradient(circle,#BFE0FF 0%,#4A93D8 40%,rgba(74,147,216,0) 70%);opacity:0;transform:scale(.4)}
+        .bv-hello{position:absolute;left:0;right:0;top:0;text-align:center;color:#EAF3FB;opacity:0}
+        .bv-hello b{display:block;font-size:22px;font-weight:700;letter-spacing:-.3px}
+        .bv-hello span{font-size:13px;color:#9FB6C4}
+        .bv-wall{position:absolute;left:-12px;top:55px;width:200px;height:200px;border-radius:50%;background:#10283d;box-shadow:inset 0 0 0 9px #0a1b2b,inset 0 0 0 11px #1b3f5e}
+        .bv-door{position:absolute;left:0;top:67px;width:176px;height:176px;transform-origin:0% 50%}
+        .bv-person{position:absolute;left:133px;top:104px;width:120px;height:300px;overflow:visible}
+        .bv-armL{transform-origin:28px 74px}.bv-armR{transform-origin:92px 74px}.bv-lever{transform-origin:100px 126px}
+        .bv-run .bv-person{animation:bvEnter .5s ease .05s both}
+        .bv-run .bv-armL{animation:bvGrab 1.5s ease .5s both}
+        .bv-run .bv-lever{animation:bvPull .4s ease .9s both}
+        .bv-run .bv-bolt{animation:bvBolt .25s ease 1.25s both}
+        .bv-run .bv-door{animation:bvOpen 1s cubic-bezier(.6,0,.25,1) 1.45s both}
+        .bv-run .bv-light{animation:bvGlow 1.1s ease 1.5s both}
+        .bv-run .bv-armR{animation:bvWave 1s ease 2s both}
+        .bv-run .bv-hello{animation:bvHi .5s ease 2s both}
+        @keyframes bvEnter{from{opacity:0;transform:translateX(50px)}to{opacity:1;transform:translateX(0)}}
+        @keyframes bvGrab{0%{transform:rotate(0)}25%{transform:rotate(62deg)}75%{transform:rotate(62deg)}100%{transform:rotate(0)}}
+        @keyframes bvPull{from{transform:rotate(0)}to{transform:rotate(75deg)}}
+        @keyframes bvBolt{to{transform:translate(var(--bx),var(--by))}}
+        @keyframes bvOpen{0%{transform:rotateY(0)}100%{transform:rotateY(-112deg)}}
+        @keyframes bvGlow{0%{opacity:0;transform:scale(.4)}60%{opacity:1}100%{opacity:1;transform:scale(4.2)}}
+        @keyframes bvWave{0%{transform:rotate(0)}30%{transform:rotate(-150deg)}50%{transform:rotate(-125deg)}70%{transform:rotate(-155deg)}100%{transform:rotate(-140deg)}}
+        @keyframes bvHi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+      `}</style>
+    </div>
+  );
+};
+
 // ── PDF ENGINE ────────────────────────────────────────────────────────────────
 const abrirPDF=(html,nombre)=>{
   const estiloImpresion=`<style>@media print{@page{margin:10mm;size:A4}body{-webkit-print-color-adjust:exact;print-color-adjust:exact;padding-top:20px !important}.cc-toolbar{display:none !important}}</style>`;
@@ -148,7 +235,7 @@ const generatePDF=(credito)=>{
   const esRefi=(credito.historial||[]).some(h=>h.tipo==="refinanciacion");
   const html=`
     <div class="header">
-      <div><div class="logo">Control<span>Credit</span></div><div class="subtitulo">Sistema de Gestión Financiera</div></div>
+      <div><div class="logo"><svg width="34" height="34" viewBox="0 0 48 48" style="vertical-align:middle;margin-right:10px"><circle cx="24" cy="24" r="20" fill="#93c5fd"/><path d="M24 4a20 20 0 0 0 0 40z" fill="#fff"/><circle cx="24" cy="24" r="8" fill="#1e3a8a"/><circle cx="24" cy="24" r="3" fill="#E3B65B"/></svg>Control<span>Credit</span></div><div class="subtitulo">Sistema de Gestión Financiera</div></div>
       <div style="text-align:right"><div style="font-size:13px;font-weight:700">${esRefi?"Refinanciación":"Estado de Deuda"}</div><div style="font-size:11px;opacity:0.8">Generado: ${fecha}</div></div>
     </div>
     ${esRefi?`<div style="background:#ede9fe;border-left:4px solid #8b5cf6;padding:12px 16px;border-radius:0 8px 8px 0;margin-bottom:18px;font-size:12px;color:#5b21b6"><strong>🔄 Crédito refinanciado.</strong> Este crédito surge de la refinanciación de una deuda anterior con nuevas condiciones acordadas.</div>`:""}
@@ -267,7 +354,7 @@ const generateReporteMensual=(creditos,clientes,productos,mes,anio,ventasContado
 
   const html=`
     <div class="header">
-      <div><div class="logo">Control<span>Credit</span></div><div class="subtitulo">Reporte Mensual — ${nombreMes} ${anio}</div></div>
+      <div><div class="logo"><svg width="34" height="34" viewBox="0 0 48 48" style="vertical-align:middle;margin-right:10px"><circle cx="24" cy="24" r="20" fill="#93c5fd"/><path d="M24 4a20 20 0 0 0 0 40z" fill="#fff"/><circle cx="24" cy="24" r="8" fill="#1e3a8a"/><circle cx="24" cy="24" r="3" fill="#E3B65B"/></svg>Control<span>Credit</span></div><div class="subtitulo">Reporte Mensual — ${nombreMes} ${anio}</div></div>
       <div style="text-align:right"><div style="font-size:13px;font-weight:700">Período del mes</div><div style="font-size:11px;opacity:0.8">01/${String(mes).padStart(2,"0")}/${anio} al ${ultimoDia}/${String(mes).padStart(2,"0")}/${anio}</div><div style="font-size:10px;opacity:0.7;margin-top:4px">Generado: ${fecha}</div></div>
     </div>
 
@@ -367,7 +454,7 @@ const generatePDFCliente=(cliente,creditos,productos)=>{
 
   const html=`
     <div class="header">
-      <div><div class="logo">Control<span>Credit</span></div><div class="subtitulo">Resumen de Cliente</div></div>
+      <div><div class="logo"><svg width="34" height="34" viewBox="0 0 48 48" style="vertical-align:middle;margin-right:10px"><circle cx="24" cy="24" r="20" fill="#93c5fd"/><path d="M24 4a20 20 0 0 0 0 40z" fill="#fff"/><circle cx="24" cy="24" r="8" fill="#1e3a8a"/><circle cx="24" cy="24" r="3" fill="#E3B65B"/></svg>Control<span>Credit</span></div><div class="subtitulo">Resumen de Cliente</div></div>
       <div style="text-align:right"><div style="font-size:13px;font-weight:700">${cliente.nombre} ${cliente.apellido}</div><div style="font-size:11px;opacity:0.8">Generado: ${fecha}</div></div>
     </div>
 
@@ -5254,7 +5341,7 @@ const Presupuesto=({t})=>{
       ?cuotasFrancesas.map(c=>`<tr><td style="text-align:center;font-weight:700">${c.num}</td><td style="text-align:center">${c.fecha}</td><td style="text-align:center;font-weight:800;color:#1e40af">${fmt(c.cuota)}</td></tr>`).join("")
       :cuotasDetalle.map(c=>`<tr><td style="text-align:center;font-weight:700">${c.num}</td><td style="text-align:center">${c.fecha}</td><td style="text-align:center;font-weight:800;color:#1e40af">${fmt(c.valor)}</td></tr>`).join("");
     const html=`
-      <div class="header"><div><div class="logo">Control<span>Credit</span></div><div class="subtitulo">Presupuesto de ${tipo} — ${tablaFrancesa?"Tabla Francesa":"Cuotas Fijas"}</div></div><div style="text-align:right"><div style="font-size:13px;font-weight:700">PRESUPUESTO</div><div style="font-size:11px;opacity:0.8">Fecha: ${new Date().toLocaleDateString("es-AR")}</div><div style="font-size:10px;opacity:0.7;margin-top:2px">Válido por 7 días</div></div></div>
+      <div class="header"><div><div class="logo"><svg width="34" height="34" viewBox="0 0 48 48" style="vertical-align:middle;margin-right:10px"><circle cx="24" cy="24" r="20" fill="#93c5fd"/><path d="M24 4a20 20 0 0 0 0 40z" fill="#fff"/><circle cx="24" cy="24" r="8" fill="#1e3a8a"/><circle cx="24" cy="24" r="3" fill="#E3B65B"/></svg>Control<span>Credit</span></div><div class="subtitulo">Presupuesto de ${tipo} — ${tablaFrancesa?"Tabla Francesa":"Cuotas Fijas"}</div></div><div style="text-align:right"><div style="font-size:13px;font-weight:700">PRESUPUESTO</div><div style="font-size:11px;opacity:0.8">Fecha: ${new Date().toLocaleDateString("es-AR")}</div><div style="font-size:10px;opacity:0.7;margin-top:2px">Válido por 7 días</div></div></div>
       <div class="seccion"><div class="seccion-titulo">💰 Detalle del ${tipo}</div><div class="seccion-body" style="text-align:center"><div class="metrica"><div class="metrica-label">Cuotas</div><div class="metrica-valor">${cuotasN} cuota${cuotasN!==1?"s":""} ${frecuencia.toLowerCase()}${cuotasN!==1?"es":""}</div></div><div class="metrica"><div class="metrica-label">Valor por cuota</div><div class="metrica-valor" style="color:#10b981">${fmt(tablaFrancesa?cuotaFrancesaFija:valorCuota)}</div></div></div></div>
       <div class="seccion"><div class="seccion-titulo">📅 Cronograma de pagos</div><div class="seccion-body"><table><thead><tr style="background:#f8fafc"><th style="text-align:center;padding:10px">Cuota #</th><th style="text-align:center;padding:10px">Fecha de pago</th><th style="text-align:center;padding:10px">Monto</th></tr></thead><tbody>${filas}</tbody></table></div></div>
       <div style="background:#f0f9ff;border-left:4px solid #3b82f6;padding:14px 16px;font-size:12px;color:#1e40af;border-radius:0 8px 8px 0;margin-bottom:16px;line-height:1.6">📌 <strong>Condiciones:</strong> Este presupuesto es válido por 7 días desde la fecha de emisión. Los montos están expresados en pesos argentinos. El otorgamiento está sujeto a aprobación crediticia.</div>
@@ -5479,7 +5566,7 @@ function AppPrincipal(){
   useEffect(()=>{
     if(loggedIn&&mobile&&usuarioActual){
       setMostrarBienvenida(true);
-      const timer=setTimeout(()=>setMostrarBienvenida(false),2600);
+      const timer=setTimeout(()=>setMostrarBienvenida(false),3600);
       return()=>clearTimeout(timer);
     }
   },[loggedIn,mobile,usuarioActual]);
@@ -5625,7 +5712,7 @@ function AppPrincipal(){
   if(!loggedIn)return(
     <div style={{minHeight:"100vh",background:t.bg,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"'Manrope',system-ui,sans-serif"}}>
       <div style={{background:t.card,borderRadius:20,padding:"40px 44px",width:360,boxShadow:"0 32px 80px rgba(0,0,0,0.3)",border:`1px solid ${t.border}`}}>
-        <div style={{textAlign:"center",marginBottom:32}}><div style={{fontSize:30,fontWeight:900,color:t.accent,letterSpacing:"-2px",marginBottom:4}}>Control<span style={{color:t.text}}>Credit</span></div><div style={{fontSize:13,color:t.sub}}>Sistema de Gestión Financiera</div></div>
+        <div style={{textAlign:"center",marginBottom:32}}><div style={{display:"flex",justifyContent:"center",marginBottom:10}}><LogoCC size={64} a={t.accent} b={t.text} c={t.bg} d="#E3B65B"/></div><div style={{fontSize:30,fontWeight:900,color:t.accent,letterSpacing:"-2px",marginBottom:4}}>Control<span style={{color:t.text}}>Credit</span></div><div style={{fontSize:13,color:t.sub}}>Sistema de Gestión Financiera</div></div>
         <div style={{marginBottom:14}}><label style={{display:"block",fontSize:11,fontWeight:700,color:t.sub,marginBottom:4,textTransform:"uppercase"}}>Usuario</label><input value={loginForm.user} onChange={e=>setLoginForm(f=>({...f,user:e.target.value}))} placeholder="Tu usuario" style={{width:"100%",padding:"10px 14px",borderRadius:10,border:`1px solid ${t.inputBorder}`,background:t.input,color:t.text,fontSize:14,outline:"none",boxSizing:"border-box"}} onKeyDown={e=>e.key==="Enter"&&doLogin()}/></div>
         <div style={{marginBottom:20}}><label style={{display:"block",fontSize:11,fontWeight:700,color:t.sub,marginBottom:4,textTransform:"uppercase"}}>Contraseña</label><input type="password" value={loginForm.pass} onChange={e=>setLoginForm(f=>({...f,pass:e.target.value}))} placeholder="Tu contraseña" style={{width:"100%",padding:"10px 14px",borderRadius:10,border:`1px solid ${t.inputBorder}`,background:t.input,color:t.text,fontSize:14,outline:"none",boxSizing:"border-box"}} onKeyDown={e=>e.key==="Enter"&&doLogin()}/></div>
         {loginErr&&<div style={{color:"#ef4444",fontSize:12,marginBottom:12,textAlign:"center"}}>{loginErr}</div>}
@@ -5665,28 +5752,7 @@ function AppPrincipal(){
   if(mobile&&mostrarBienvenida){
     const hora=new Date().getHours();
     const saludo=hora<12?"Buen día":hora<19?"Buenas tardes":"Buenas noches";
-    return(
-      <div style={{minHeight:"100vh",background:"#0B1F2E",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",fontFamily:"'Manrope','Segoe UI',system-ui,sans-serif",overflow:"hidden",position:"relative"}}>
-        <div style={{animation:"bounceIn 0.7s ease both"}}>
-          <svg width="132" height="132" viewBox="0 0 92 92" role="img" aria-label="Logo de ControlCredit">
-            <circle cx="46" cy="46" r="36" fill="none" stroke="#14344B" strokeWidth="8"/>
-            <circle cx="46" cy="46" r="36" fill="none" stroke="#74ACDF" strokeWidth="8" strokeLinecap="round" transform="rotate(-90 46 46)" style={{strokeDasharray:"170 226",animation:"ringDraw 1.4s ease-out both"}}/>
-            <circle cx="72" cy="20" r="6" fill="#F6B40E" style={{animation:"sunPop 0.5s ease 1.1s both",transformOrigin:"72px 20px"}}/>
-            <text x="46" y="53" textAnchor="middle" fontSize="22" fontWeight="800" fill="#EAF3FB" fontFamily="Manrope,sans-serif">CC</text>
-          </svg>
-        </div>
-        <div style={{textAlign:"center",animation:"fadeSlideUp2 0.6s ease 0.4s both",marginTop:16}}>
-          <div style={{fontSize:28,fontWeight:800,color:"#EAF3FB",letterSpacing:"-0.5px"}}>Control<span style={{color:"#74ACDF"}}>Credit</span></div>
-          <div style={{fontSize:15,color:"#9FB6C4",fontWeight:600,marginTop:8}}>{saludo}, {usuarioActual?.nombre||""}!</div>
-        </div>
-        <style>{`
-          @keyframes bounceIn{0%{opacity:0;transform:scale(0.3)}50%{transform:scale(1.08)}70%{transform:scale(0.95)}100%{opacity:1;transform:scale(1)}}
-          @keyframes fadeSlideUp2{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
-          @keyframes ringDraw{from{stroke-dasharray:0 226}to{stroke-dasharray:170 226}}
-          @keyframes sunPop{0%{opacity:0;transform:scale(0)}70%{transform:scale(1.3)}100%{opacity:1;transform:scale(1)}}
-        `}</style>
-      </div>
-    );
+    return <BovedaBienvenida nombre={usuarioActual?.nombre||usuarioActual?.user} saludo={saludo} onSkip={()=>setMostrarBienvenida(false)}/>;
   }
 
   if(loadingData)return(
@@ -5861,7 +5927,7 @@ function AppPrincipal(){
         {/* Header móvil */}
         <header style={{background:t.sidebar,padding:"12px 16px",display:"flex",alignItems:"center",justifyContent:"space-between",position:"sticky",top:0,zIndex:100,boxShadow:"0 2px 12px rgba(0,0,0,0.3)"}}>
           <div style={{display:"flex",alignItems:"center",gap:8}}>
-            <div style={{width:28,height:28,borderRadius:8,background:t.accent,color:t.onAccent,display:"flex",alignItems:"center",justifyContent:"center"}}><Icon name="coin" size={14}/></div>
+            <LogoCC size={30} a={t.accent} b="#FFFFFF" c={t.sidebar} d="#E3B65B"/>
             <span style={{fontSize:14,fontWeight:900,color:"#fff"}}>Control<span style={{color:t.accent}}>Credit</span></span>
           </div>
           <div style={{display:"flex",alignItems:"center",gap:8}}>
@@ -6251,7 +6317,7 @@ function AppPrincipal(){
       )}
       <div style={{width:sideOpen?220:64,background:t.sidebar,display:"flex",flexDirection:"column",transition:"width 0.2s",flexShrink:0,position:"sticky",top:0,height:"100vh",overflow:"hidden"}}>
         <div style={{padding:"20px 16px",display:"flex",alignItems:"center",gap:10,borderBottom:"1px solid #ffffff10"}}>
-          <div style={{width:34,height:34,borderRadius:10,background:t.accent,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Icon name="coin" size={17}/></div>
+          <LogoCC size={36} a={t.accent} b="#FFFFFF" c={t.sidebar} d="#E3B65B"/>
           {sideOpen&&<div style={{fontSize:15,fontWeight:900,color:"#fff",whiteSpace:"nowrap"}}>Control<span style={{color:t.accent}}>Credit</span></div>}
         </div>
         {sideOpen&&usuarioActual&&<div style={{padding:"10px 16px 0",borderBottom:"1px solid #ffffff10"}}>

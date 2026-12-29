@@ -4063,6 +4063,197 @@ const PanelSolicitudes=({clients,setClients,usuarioActual,setScreen,onCambio,onA
   );
 };
 
+// ── BUSCADOR UNIVERSAL (hoja del +) ─────────────────────────────────────────
+const normTxt=(x)=>(x||"").toString().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const opsDeCliente=(c,creditos,productos,ventasContado)=>{
+  const nom=normTxt(`${c.nombre} ${c.apellido||""}`).trim();
+  return {
+    creditos:creditos.filter(x=>x.clienteId===c.id),
+    productos:productos.filter(x=>x.clienteId===c.id),
+    contado:(ventasContado||[]).filter(v=>normTxt(v.cliente_nombre).trim()===nom&&nom!==""),
+  };
+};
+const BuscadorUniversal=({clients,creditos,productos,ventasContado,onAbrir,t})=>{
+  const [q,setQ]=useState("");
+  const qn=normTxt(q).trim();
+  const qd=q.replace(/\D/g,"");
+  const res=qn.length<2?[]:clients.filter(c=>{
+    const nom=normTxt(`${c.nombre} ${c.apellido||""}`);
+    return nom.includes(qn)||(qd.length>=3&&((c.dni||"").replace(/\D/g,"").includes(qd)||(c.tel||"").replace(/\D/g,"").includes(qd)));
+  }).slice(0,8);
+  return(
+    <div style={{marginBottom:14}}>
+      <div style={{display:"flex",alignItems:"center",gap:8,background:t.bg,borderRadius:16,padding:"0 14px",border:`1px solid ${t.border}`}}>
+        <span style={{fontSize:16}}>🔍</span>
+        <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Buscar cliente por nombre, DNI o teléfono" style={{flex:1,background:"transparent",border:"none",outline:"none",color:t.text,fontSize:15,padding:"13px 0",minWidth:0}}/>
+        {q&&<button onClick={()=>setQ("")} aria-label="Borrar" style={{background:"none",border:"none",color:t.sub,fontSize:18,cursor:"pointer",padding:4}}>✕</button>}
+      </div>
+      {qn.length>=2&&(
+        <div style={{marginTop:8,display:"flex",flexDirection:"column",gap:6}}>
+          {res.length===0&&<div style={{padding:"12px 6px",color:t.sub,fontSize:13}}>No encontré ningún cliente con “{q}”.</div>}
+          {res.map(c=>{
+            const o=opsDeCliente(c,creditos,productos,ventasContado);
+            const act=o.creditos.filter(x=>x.estado!=="Finalizado").length+o.productos.filter(x=>x.estado!=="Finalizado").length;
+            const tags=[o.creditos.length&&`${o.creditos.length} crédito${o.creditos.length>1?"s":""}`,o.productos.length&&`${o.productos.length} venta${o.productos.length>1?"s":""} fin.`,o.contado.length&&`${o.contado.length} de contado`].filter(Boolean).join(" · ")||"Sin operaciones";
+            return(
+              <button key={c.id} onClick={()=>onAbrir(c.id)} style={{display:"flex",alignItems:"center",gap:12,background:t.bg,border:"none",borderRadius:16,padding:"10px 12px",cursor:"pointer",textAlign:"left",color:t.text}}>
+                <span style={{width:38,height:38,borderRadius:"50%",background:t.accent+"2a",color:t.accent,display:"flex",alignItems:"center",justifyContent:"center",fontWeight:800,flexShrink:0}}>{(c.nombre||"?")[0].toUpperCase()}</span>
+                <span style={{flex:1,minWidth:0}}>
+                  <span style={{display:"block",fontWeight:800,fontSize:14,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{c.nombre} {c.apellido}</span>
+                  <span style={{display:"block",fontSize:12,color:t.sub}}>{tags}</span>
+                </span>
+                {act>0&&<span style={{fontSize:11,fontWeight:800,color:t.accent,background:t.accent+"22",borderRadius:20,padding:"3px 9px",flexShrink:0}}>{act} activo{act>1?"s":""}</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
+
+const FichaCliente=({cliente:c,creditos,productos,ventasContado,onClose,onIr,t})=>{
+  if(!c)return null;
+  const o=opsDeCliente(c,creditos,productos,ventasContado);
+  const num=(c.tel||"").replace(/\D/g,"");
+  const Dato=({l,v})=>v?(<div style={{display:"flex",justifyContent:"space-between",gap:12,padding:"7px 0",borderBottom:`1px solid ${t.border}`,fontSize:13}}><span style={{color:t.sub}}>{l}</span><span style={{color:t.text,fontWeight:600,textAlign:"right"}}>{v}</span></div>):null;
+  const estCol=(e)=>e==="Finalizado"?t.sub:(e==="Moroso"||e==="Atrasado"||e==="Vencido")?"#ef4444":t.accent;
+  const Item=({tit,sub,est,saldo,onClick})=>(
+    <button onClick={onClick} style={{display:"flex",alignItems:"center",gap:10,width:"100%",background:t.card,border:`1px solid ${t.border}`,borderRadius:16,padding:"11px 14px",cursor:"pointer",textAlign:"left",color:t.text,marginBottom:8}}>
+      <span style={{flex:1,minWidth:0}}>
+        <span style={{display:"block",fontWeight:800,fontSize:14}}>{tit}</span>
+        <span style={{display:"block",fontSize:12,color:t.sub,marginTop:2}}>{sub}</span>
+      </span>
+      <span style={{textAlign:"right",flexShrink:0}}>
+        <span style={{display:"block",fontSize:11,fontWeight:800,color:estCol(est)}}>{est||"—"}</span>
+        {saldo!==null&&<span style={{display:"block",fontSize:13,fontWeight:800}}>{fmt(saldo)}</span>}
+      </span>
+    </button>
+  );
+  const Sec=({tit,n,children})=>n>0?(<div style={{marginTop:16}}><div style={{fontSize:11,fontWeight:800,color:t.sub,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:8}}>{tit} ({n})</div>{children}</div>):null;
+  return(
+    <div style={{position:"fixed",inset:0,zIndex:400,background:t.bg,overflowY:"auto",WebkitOverflowScrolling:"touch"}}>
+      <div style={{position:"sticky",top:0,zIndex:2,background:t.bg,display:"flex",alignItems:"center",gap:10,padding:"14px 16px",borderBottom:`1px solid ${t.border}`}}>
+        <button onClick={onClose} aria-label="Cerrar" style={{background:t.card,border:`1px solid ${t.border}`,color:t.text,borderRadius:12,width:40,height:40,fontSize:18,cursor:"pointer"}}>←</button>
+        <div style={{flex:1,minWidth:0}}><div style={{fontWeight:800,fontSize:17,color:t.text,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{c.nombre} {c.apellido}</div><div style={{fontSize:12,color:t.sub}}>Ficha del cliente</div></div>
+      </div>
+      <div style={{padding:"16px 16px 120px"}}>
+        {num&&(
+          <div style={{display:"flex",gap:10,marginBottom:14}}>
+            <a href={`https://wa.me/54${num}`} target="_blank" rel="noopener noreferrer" style={{flex:1,background:"#25D366",color:"#fff",borderRadius:14,padding:"12px",textAlign:"center",fontWeight:800,fontSize:14,textDecoration:"none"}}>WhatsApp</a>
+            <a href={`tel:${num}`} style={{flex:1,background:t.card,color:t.text,border:`1px solid ${t.border}`,borderRadius:14,padding:"12px",textAlign:"center",fontWeight:800,fontSize:14,textDecoration:"none"}}>Llamar</a>
+          </div>
+        )}
+        <div style={{background:t.card,borderRadius:20,padding:"6px 16px",border:`1px solid ${t.border}`}}>
+          <Dato l="DNI" v={c.dni}/><Dato l="Teléfono" v={c.tel}/><Dato l="Email" v={c.email}/>
+          <Dato l="Ciudad" v={[c.ciudad,c.provincia].filter(Boolean).join(", ")}/><Dato l="Dirección" v={c.direccion}/>
+          <Dato l="Ocupación" v={[c.ocupacion,c.empresa].filter(Boolean).join(" · ")}/><Dato l="Estado" v={c.estado}/>
+          {c.mapsLink&&<div style={{padding:"9px 0"}}><a href={c.mapsLink} target="_blank" rel="noopener noreferrer" style={{color:t.accent,fontWeight:700,fontSize:13,textDecoration:"none"}}>📍 Ver ubicación en el mapa</a></div>}
+        </div>
+        {c.notas&&<div style={{marginTop:12,background:t.card,borderRadius:16,padding:"12px 14px",fontSize:13,color:t.sub,border:`1px solid ${t.border}`}}>📝 {c.notas}</div>}
+        <Sec tit="Créditos" n={o.creditos.length}>
+          {o.creditos.map(x=><Item key={x.id} tit={`${fmt(x.monto)} · ${x.cuotasPagadas||0}/${x.cuotas} cuotas`} sub={`${x.frecuencia||""} · cuota ${fmt(x.valorCuota)}${x.proximoPago?` · próx. ${x.proximoPago}`:""}`} est={x.estado} saldo={x.saldoPendiente??0} onClick={()=>onIr("creditos")}/>)}
+        </Sec>
+        <Sec tit="Ventas financiadas" n={o.productos.length}>
+          {o.productos.map(x=><Item key={x.id} tit={x.producto} sub={`${x.cuotasPagadas||0}/${x.cuotas} cuotas · cuota ${fmt(x.valorCuota)}${x.proximoPago?` · próx. ${x.proximoPago}`:""}`} est={x.estado} saldo={x.saldoPendiente??0} onClick={()=>onIr("productos")}/>)}
+        </Sec>
+        <Sec tit="Ventas de contado" n={o.contado.length}>
+          {o.contado.map(x=><Item key={x.id} tit={x.producto} sub={x.fecha||""} est="Pagada" saldo={x.precio_venta} onClick={()=>onIr("productos")}/>)}
+        </Sec>
+        {o.creditos.length+o.productos.length+o.contado.length===0&&<div style={{marginTop:20,textAlign:"center",color:t.sub,fontSize:14}}>Este cliente todavía no tiene créditos ni ventas.</div>}
+      </div>
+    </div>
+  );
+};
+
+// ── FICHA DE UN COBRO (al tocar la tarjeta en Cobros del día) ───────────────
+const FichaCobro=({c,clients,onClose,onCobrar,onReprogramar,onNotas,onFicha,t})=>{
+  if(!c)return null;
+  const cli=clients.find(x=>x.id===c.clienteId);
+  const num=(cli?.tel||"").replace(/\D/g,"");
+  const esProd=c._tipo==="producto";
+  const valor=c.proxCuota?.valorCuotaEditado||c.valorCuota||0;
+  const diffLabel=c.diff===0?"Vence hoy":c.diff===-1?"Venció ayer":c.diff>0?`Vence en ${c.diff} días`:`Hace ${Math.abs(c.diff)} días`;
+  const colDiff=c.diff===0?"#10b981":c.diff>0?CELESTE:"#ef4444";
+  const det=c.detalleCuotas||[];
+  const hoy=new Date();hoy.setHours(0,0,0,0);
+  const pct=c.cuotas>0?Math.round(((c.cuotasPagadas||0)/c.cuotas)*100):0;
+  const hist=(c.historial||[]).filter(h=>h.tipo==="refinanciacion");
+  const notas=parseNotasOp(c.comentarios);
+  const capital=esProd?c.inversion:c.monto;
+  const total=esProd?c.precioFinanciado:c.totalCobrar;
+  const Dato=({l,v})=>(v||v===0)?(<div style={{display:"flex",justifyContent:"space-between",gap:12,padding:"6px 0",fontSize:13}}><span style={{color:t.sub}}>{l}</span><span style={{color:t.text,fontWeight:700,textAlign:"right"}}>{v}</span></div>):null;
+  const Tit=({children})=><div style={{fontSize:11,fontWeight:800,color:t.sub,textTransform:"uppercase",letterSpacing:"0.08em",margin:"18px 2px 8px"}}>{children}</div>;
+  return(
+    <div style={{position:"fixed",inset:0,zIndex:400,background:t.bg,overflowY:"auto",WebkitOverflowScrolling:"touch"}}>
+      <div style={{position:"sticky",top:0,zIndex:2,background:t.bg,display:"flex",alignItems:"center",gap:10,padding:"14px 16px",borderBottom:`1px solid ${t.border}`}}>
+        <button onClick={onClose} aria-label="Cerrar" style={{background:t.card,border:`1px solid ${t.border}`,color:t.text,borderRadius:12,width:40,height:40,fontSize:18,cursor:"pointer"}}>←</button>
+        <div style={{flex:1,minWidth:0}}><div style={{fontWeight:800,fontSize:16,color:t.text,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{c.clienteNombre}</div><div style={{fontSize:12,color:t.sub}}>Detalle del cobro</div></div>
+      </div>
+      <div style={{padding:"14px 16px 130px"}}>
+        <div style={{display:"flex",gap:8}}>
+          {num&&<a href={`https://wa.me/54${num}?text=${encodeURIComponent(`Hola ${cli?.nombre||""}, te escribo por el pago de hoy.`)}`} target="_blank" rel="noopener noreferrer" style={{flex:1,background:"#25D366",color:"#fff",borderRadius:14,padding:"12px 4px",textAlign:"center",fontWeight:800,fontSize:13,textDecoration:"none"}}>WhatsApp</a>}
+          {num&&<a href={`tel:${num}`} style={{flex:1,background:t.card,color:t.text,border:`1px solid ${t.border}`,borderRadius:14,padding:"12px 4px",textAlign:"center",fontWeight:800,fontSize:13,textDecoration:"none"}}>Llamar</a>}
+          {cli&&<button onClick={()=>onFicha(cli.id)} style={{flex:1,background:t.card,color:t.text,border:`1px solid ${t.border}`,borderRadius:14,padding:"12px 4px",fontWeight:800,fontSize:13,cursor:"pointer"}}>Ficha</button>}
+        </div>
+
+        <div style={{background:t.card,border:`2px solid ${colDiff}`,borderRadius:22,padding:"14px 16px",marginTop:12}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}>
+            <span style={{fontSize:11,fontWeight:800,borderRadius:20,padding:"3px 10px",background:esProd?"#8b5cf6":CELESTE,color:esProd?"#fff":"#0B1F2E"}}>{esProd?`🛒 ${c._etiqueta||"Venta"}`:"💳 Crédito"}</span>
+            <span style={{fontSize:12,fontWeight:800,color:colDiff,background:colDiff+"1f",borderRadius:20,padding:"3px 10px"}}>{diffLabel}</span>
+          </div>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-end",marginTop:10}}>
+            <div><div style={{fontSize:11,color:t.sub,fontWeight:700}}>Cuota a cobrar</div><div style={{fontSize:28,fontWeight:900,color:t.text,letterSpacing:"-0.5px"}}>{fmt(valor)}</div></div>
+            <div style={{textAlign:"right"}}><div style={{fontSize:11,color:t.sub,fontWeight:700}}>Cuotas pagadas</div><div style={{fontSize:18,fontWeight:800,color:t.text}}>{c.cuotasPagadas||0} de {c.cuotas}</div></div>
+          </div>
+          <div style={{height:7,borderRadius:7,background:t.bg,marginTop:10}}><div style={{width:`${Math.max(pct,2)}%`,height:7,borderRadius:7,background:"#10b981"}}/></div>
+        </div>
+
+        <Tit>{hist.length>0?"De dónde viene este crédito":"Datos"}</Tit>
+        <div style={{background:t.card,borderRadius:18,padding:"10px 16px",border:`1px solid ${t.border}`,borderLeft:hist.length>0?"4px solid #f59e0b":`1px solid ${t.border}`}}>
+          {hist.map((h,i)=>(<div key={i} style={{paddingBottom:6,marginBottom:6,borderBottom:`1px solid ${t.border}`}}><div style={{fontSize:13,fontWeight:800,color:t.text}}>Refinanciación de {esProd?"venta":"crédito"} anterior</div><div style={{fontSize:12,color:t.sub,marginTop:2}}>Se refinanció un saldo de {fmt(h.saldoRefinanciado)}{h.fecha?` el ${h.fecha}`:""}</div></div>))}
+          <Dato l={hist.length>0?"Capital real":(esProd?"Costo":"Capital")} v={capital!=null?fmt(capital):null}/>
+          <Dato l="Total a cobrar" v={total!=null?fmt(total):null}/>
+          <Dato l="Ya cobrado" v={c.saldoCobrado!=null?fmt(c.saldoCobrado):null}/>
+          <Dato l="Saldo pendiente" v={c.saldoPendiente!=null?fmt(c.saldoPendiente):null}/>
+          <Dato l="Frecuencia" v={c.frecuencia}/>
+          <Dato l="Otorgado" v={c.fechaOtorg?fmtFecha(String(c.fechaOtorg).slice(0,10)):null}/>
+        </div>
+
+        {det.length>0&&<><Tit>Cuotas</Tit>
+        <div style={{background:t.card,borderRadius:18,padding:"4px 16px",border:`1px solid ${t.border}`}}>
+          {det.map((d,i)=>{
+            const f=parseFechaFlex(d.fechaVenc);
+            const venc=d.estado!=="Pagada"&&f&&f<hoy;
+            const col=d.estado==="Pagada"?"#10b981":d.estado==="Parcial"?"#f59e0b":venc?"#ef4444":t.sub;
+            const ic=d.estado==="Pagada"?"✓":d.estado==="Parcial"?"◐":venc?"!":"•";
+            const v=d.valorCuotaEditado||c.valorCuota||0;
+            return(
+              <div key={i} style={{display:"flex",alignItems:"center",gap:10,padding:"9px 0",borderBottom:i<det.length-1?`1px solid ${t.border}`:"none",fontSize:13}}>
+                <span style={{width:22,height:22,borderRadius:"50%",background:col+"26",color:col,display:"flex",alignItems:"center",justifyContent:"center",fontWeight:800,fontSize:12,flexShrink:0}}>{ic}</span>
+                <span style={{flex:1,color:t.text,fontWeight:700}}>Cuota {d.num||i+1}</span>
+                <span style={{fontSize:11,color:t.sub}}>{d.estado==="Pagada"?`pagada ${d.fechaPago||""}`:(f?f.toLocaleDateString("es-AR",{day:"2-digit",month:"2-digit"}):"")}</span>
+                <span style={{fontWeight:800,color:d.estado==="Pagada"?"#10b981":t.text,minWidth:70,textAlign:"right"}}>{fmt(d.estado==="Pagada"?(d.montoPagado||v):v)}</span>
+              </div>
+            );
+          })}
+        </div></>}
+
+        <Tit>Historial y notas</Tit>
+        <div style={{background:t.card,borderRadius:18,padding:"10px 16px",border:`1px solid ${t.border}`}}>
+          {notas.length===0&&<div style={{fontSize:13,color:t.sub,padding:"4px 0"}}>Todavía no hay notas.</div>}
+          {notas.map((n,i)=>(<div key={i} style={{padding:"7px 0",borderBottom:i<notas.length-1?`1px solid ${t.border}`:"none"}}><div style={{fontSize:13,color:t.text}}>{n.texto}</div>{n.fecha&&<div style={{fontSize:10,color:t.sub,marginTop:2}}>{n.fecha}</div>}</div>))}
+          <button onClick={()=>onNotas(c)} style={{marginTop:8,background:"none",border:`1px solid ${t.border}`,color:t.accent,borderRadius:10,padding:"8px 12px",fontSize:12,fontWeight:800,cursor:"pointer"}}>📝 Agregar nota</button>
+        </div>
+      </div>
+      <div style={{position:"fixed",left:0,right:0,bottom:0,padding:"12px 16px 18px",background:t.bg,borderTop:`1px solid ${t.border}`,display:"flex",gap:8}}>
+        <button onClick={()=>onCobrar(c)} style={{flex:2,background:"#10b981",color:"#fff",border:"none",borderRadius:14,padding:"14px",fontWeight:800,fontSize:15,cursor:"pointer"}}>✓ Marcar cobrado</button>
+        <button onClick={()=>onReprogramar(c)} style={{flex:1,background:t.card,color:t.text,border:`1px solid ${t.border}`,borderRadius:14,padding:"14px",fontWeight:800,fontSize:14,cursor:"pointer"}}>📅 Reprogramar</button>
+      </div>
+    </div>
+  );
+};
+
 const PanelSeguimiento=({creditos,productos,clients,setCreditos,setProductos,t})=>{
   const [filtro,setFiltro]=useState("todos");
   const [busq,setBusq]=useState("");
@@ -4645,14 +4836,14 @@ const Papelera=({setCreditos,setProductos,t})=>{
 // ── APP ROOT ──────────────────────────────────────────────────────────────────
 // ── APP ROOT ──────────────────────────────────────────────────────────────────
 // ── TARJETA COBRO MÓVIL ───────────────────────────────────────────────────────
-const TarjetaCobro=({c,colorBorde,clients,t,onCobrar,onNotas,onReprogramar})=>{
+const TarjetaCobro=({c,colorBorde,clients,t,onCobrar,onNotas,onReprogramar,onAbrir})=>{
   const clienteInfo=clients.find(cl=>cl.id===c.clienteId);
   const diffLabel=c.diff===0?"HOY":c.diff===-1?"Ayer":c.diff>0?`En ${c.diff}d`:`Hace ${Math.abs(c.diff)}d`;
   const colDiff=c.diff===0?"#10b981":c.diff>0?CELESTE:"#ef4444";
   const nNotas=parseNotasOp(c.comentarios).length;
   return(
     <div style={{background:t.card,borderRadius:20,border:`2px solid ${colorBorde}`,padding:"14px 16px",marginBottom:10}}>
-      <div style={{marginBottom:10}}>
+      <div style={{marginBottom:10,cursor:onAbrir?"pointer":"default"}} onClick={()=>onAbrir&&onAbrir(c)}>
         <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:4,flexWrap:"wrap"}}>
           <span style={{fontWeight:800,color:t.text,fontSize:15}}>{c.clienteNombre}</span>
           {c._tipo==="producto"
@@ -4704,7 +4895,10 @@ export default function App(){
   const [fabOpen,setFabOpen]=useState(false);
   const [fabModo,setFabModo]=useState("menu");
   const [abrirNuevo,setAbrirNuevo]=useState(null);
+  const [fichaId,setFichaId]=useState(null);
   const [fabModal,setFabModal]=useState(null);
+  const [busqCobros,setBusqCobros]=useState("");
+  const [cobroAbierto,setCobroAbierto]=useState(null);
   const [filtroCobros,setFiltroCobros]=useState("todos"); // todos|vencidos|hoy|proximos
   const [modifCobroMob,setModifCobroMob]=useState(null);
   const [notasCobro,setNotasCobro]=useState(null); // ítem cuyas notas se están viendo en Cobros del día
@@ -5123,6 +5317,15 @@ export default function App(){
               hoy:{label:"Vencen hoy",color:"#10b981",count:cobrosHoy.length,monto:totalHoy},
               proximos:{label:"Próximos 1-3 días",color:CELESTE,count:cobrosMañana.length,monto:totalProximosMonto},
             }[filtroCobros];
+            const qn=normTxt(busqCobros).trim();
+            const filt=(arr)=>qn?arr.filter(c=>normTxt(`${c.clienteNombre||""} ${c._etiqueta||""}`).includes(qn)):arr;
+            const vF=filt(cobrosVencidos),hF=filt(cobrosHoy),pF=filt(cobrosMañana);
+            let cobradoHoy=0;
+            [...creditos,...productos].forEach(o=>(o.detalleCuotas||[]).forEach(d=>{
+              if((d.montoPagado||0)>0&&d.fechaPago){const fp=parseFechaFlex(d.fechaPago);if(fp&&fp.getTime()===hoyMob.getTime())cobradoHoy+=d.montoPagado||0;}
+            }));
+            const faltaCobrar=totalVencidosMonto+totalHoy+totalProximosMonto;
+            const pctHoy=(cobradoHoy+faltaCobrar)>0?Math.round(cobradoHoy/(cobradoHoy+faltaCobrar)*100):0;
             return(
             <div>
               <div style={{marginBottom:14}}>
@@ -5130,56 +5333,38 @@ export default function App(){
                 <p style={{color:t.sub,margin:0,fontSize:12}}>{new Date().toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"long"})}</p>
               </div>
 
-              {/* ── TORTA INTERACTIVA ── */}
+              {/* ── BUSCADOR + ARCO DEL DÍA ── */}
+              <div style={{display:"flex",alignItems:"center",gap:8,background:t.card,borderRadius:16,padding:"0 14px",border:`1px solid ${t.border}`,marginBottom:12}}>
+                <span style={{fontSize:16}}>🔍</span>
+                <input value={busqCobros} onChange={e=>setBusqCobros(e.target.value)} placeholder="Buscar cliente en los cobros" style={{flex:1,background:"transparent",border:"none",outline:"none",color:t.text,fontSize:15,padding:"13px 0",minWidth:0}}/>
+                {busqCobros&&<button onClick={()=>setBusqCobros("")} aria-label="Borrar búsqueda" style={{background:"none",border:"none",color:t.sub,fontSize:18,cursor:"pointer",padding:4}}>✕</button>}
+              </div>
+              {(cobrosDia.length>0||cobradoHoy>0)&&(
+                <div style={{background:t.card,borderRadius:24,border:`1px solid ${t.border}`,padding:"16px 16px 14px",marginBottom:12,textAlign:"center"}}>
+                  <svg width="230" height="126" viewBox="0 0 220 122" role="img" aria-label={`Cobrado hoy ${pctHoy} por ciento`} style={{maxWidth:"100%"}}>
+                    <path d="M20 110 A90 90 0 0 1 200 110" fill="none" stroke={t.border} strokeWidth="16" strokeLinecap="round"/>
+                    {pctHoy>0&&<path d="M20 110 A90 90 0 0 1 200 110" fill="none" stroke="#10b981" strokeWidth="16" strokeLinecap="round" strokeDasharray={`${Math.max(pctHoy*2.827,1)} 283`}/>}
+                    <text x="110" y="88" textAnchor="middle" fontSize="27" fontWeight="800" fill={t.text}>{pctHoy}%</text>
+                    <text x="110" y="106" textAnchor="middle" fontSize="11" fill={t.sub}>cobrado hoy</text>
+                  </svg>
+                  <div style={{display:"flex",justifyContent:"space-between",gap:10,marginTop:2}}>
+                    <div style={{textAlign:"left"}}><div style={{fontSize:11,color:t.sub,fontWeight:700}}>Cobrado</div><div style={{fontSize:17,fontWeight:800,color:"#10b981"}}>{fmt(cobradoHoy)}</div></div>
+                    <div style={{textAlign:"right"}}><div style={{fontSize:11,color:t.sub,fontWeight:700}}>Falta cobrar</div><div style={{fontSize:17,fontWeight:800,color:t.text}}>{fmt(faltaCobrar)}</div></div>
+                  </div>
+                </div>
+              )}
               {cobrosDia.length>0&&(
-                <div style={{background:t.card,borderRadius:16,border:`1px solid ${t.border}`,padding:"16px",marginBottom:16}}>
-                  <div style={{display:"flex",alignItems:"center",gap:12}}>
-                    {/* Gráfico */}
-                    <div style={{width:150,height:150,position:"relative",flexShrink:0}}>
-                      <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                          <Pie data={pieData} cx="50%" cy="50%" innerRadius={42} outerRadius={68} paddingAngle={4} dataKey="value"
-                            onClick={(entry)=>{setFiltroCobros(filtroCobros===entry.id?"todos":entry.id);}}>
-                            {pieData.map((d,i)=>(
-                              <Cell key={i} fill={d.color}
-                                stroke={filtroCobros===d.id?"#fff":"none"}
-                                strokeWidth={filtroCobros===d.id?3:0}
-                                style={{cursor:"pointer",opacity:filtroCobros==="todos"||filtroCobros===d.id?1:0.35,transition:"opacity 0.2s"}}/>
-                            ))}
-                          </Pie>
-                        </PieChart>
-                      </ResponsiveContainer>
-                      {/* Centro de la torta */}
-                      <div style={{position:"absolute",inset:0,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",pointerEvents:"none"}}>
-                        <div style={{fontSize:20,fontWeight:900,color:filtroInfo.color}}>{filtroInfo.count}</div>
-                        <div style={{fontSize:8,color:t.sub,fontWeight:700,textTransform:"uppercase"}}>{filtroCobros==="todos"?"total":"filtrado"}</div>
-                      </div>
-                    </div>
-                    {/* Leyenda tocable */}
-                    <div style={{flex:1,display:"flex",flexDirection:"column",gap:6}}>
-                      <button onClick={()=>setFiltroCobros("todos")}
-                        style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"8px 10px",borderRadius:8,border:`2px solid ${filtroCobros==="todos"?t.accent:t.border}`,background:filtroCobros==="todos"?`${t.accent}15`:"transparent",cursor:"pointer"}}>
-                        <span style={{fontSize:12,fontWeight:700,color:filtroCobros==="todos"?t.accent:t.text}}>📋 Todos</span>
-                        <span style={{fontSize:12,fontWeight:800,color:t.text}}>{totalTodos}</span>
-                      </button>
-                      {[
-                        {id:"vencidos",icon:"🔴",label:"Vencidos",count:cobrosVencidos.length,color:"#ef4444"},
-                        {id:"hoy",icon:"🟢",label:"Hoy",count:cobrosHoy.length,color:"#10b981"},
-                        {id:"proximos",icon:"🔵",label:"Próximos",count:cobrosMañana.length,color:CELESTE},
-                      ].map(f=>(
-                        <button key={f.id} onClick={()=>setFiltroCobros(filtroCobros===f.id?"todos":f.id)}
-                          style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"8px 10px",borderRadius:8,border:`2px solid ${filtroCobros===f.id?f.color:t.border}`,background:filtroCobros===f.id?`${f.color}15`:"transparent",cursor:"pointer",opacity:f.count===0?0.4:1}}>
-                          <span style={{fontSize:12,fontWeight:700,color:filtroCobros===f.id?f.color:t.text}}>{f.icon} {f.label}</span>
-                          <span style={{fontSize:12,fontWeight:800,color:f.color}}>{f.count}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  {/* Monto del filtro activo */}
-                  <div style={{marginTop:12,background:`${filtroInfo.color}12`,border:`1px solid ${filtroInfo.color}30`,borderRadius:10,padding:"10px 14px",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-                    <span style={{fontSize:12,fontWeight:700,color:filtroInfo.color}}>{filtroInfo.label}</span>
-                    <span style={{fontSize:16,fontWeight:900,color:filtroInfo.color}}>{fmt(filtroInfo.monto)}</span>
-                  </div>
+                <div style={{display:"flex",gap:6,marginBottom:16,overflowX:"auto",scrollbarWidth:"none"}}>
+                  {[
+                    {id:"todos",label:"Todos",count:vF.length+hF.length+pF.length,color:t.accent},
+                    {id:"vencidos",label:"Vencidos",count:vF.length,color:"#ef4444"},
+                    {id:"hoy",label:"Hoy",count:hF.length,color:"#10b981"},
+                    {id:"proximos",label:"Próx.",count:pF.length,color:CELESTE},
+                  ].map(f=>{const on=filtroCobros===f.id;return(
+                    <button key={f.id} onClick={()=>setFiltroCobros(f.id==="todos"?"todos":(filtroCobros===f.id?"todos":f.id))}
+                      style={{flexShrink:0,padding:"8px 14px",borderRadius:20,border:on?"none":`1px solid ${t.border}`,background:on?f.color:t.card,color:on?(f.id==="todos"?t.onAccent:"#fff"):(f.count>0?f.color:t.sub),fontWeight:800,fontSize:13,cursor:"pointer",opacity:f.count===0&&!on?0.55:1}}>
+                      {f.label} {f.count}
+                    </button>);})}
                 </div>
               )}
 
@@ -5191,34 +5376,38 @@ export default function App(){
                 </div>
               )}
 
-              {(filtroCobros==="todos"||filtroCobros==="vencidos")&&cobrosVencidos.length>0&&(
+              {(filtroCobros==="todos"||filtroCobros==="vencidos")&&vF.length>0&&(
                 <div style={{marginBottom:18}}>
                   <div style={{fontSize:11,fontWeight:700,color:"#ef4444",textTransform:"uppercase",letterSpacing:"0.05em",marginBottom:10,display:"flex",alignItems:"center",gap:6}}>
                     <span style={{width:8,height:8,borderRadius:"50%",background:"#ef4444",display:"inline-block"}}/>
-                    VENCIDOS — {cobrosVencidos.length}
+                    VENCIDOS — {vF.length}
                   </div>
-                  {cobrosVencidos.map(c=><TarjetaCobro key={`${c._tipo}-${c.id}`} c={c} clients={clients} t={t} onCobrar={marcarCobradoMob} onNotas={setNotasCobro} onReprogramar={setModifCobroMob} colorBorde="#ef4444"/>)}
+                  {vF.map(c=><TarjetaCobro key={`${c._tipo}-${c.id}`} c={c} clients={clients} t={t} onCobrar={marcarCobradoMob} onNotas={setNotasCobro} onReprogramar={setModifCobroMob} onAbrir={(x)=>setCobroAbierto({tipo:x._tipo,id:x.id})} colorBorde="#ef4444"/>)}
                 </div>
               )}
 
-              {(filtroCobros==="todos"||filtroCobros==="hoy")&&cobrosHoy.length>0&&(
+              {(filtroCobros==="todos"||filtroCobros==="hoy")&&hF.length>0&&(
                 <div style={{marginBottom:18}}>
                   <div style={{fontSize:11,fontWeight:700,color:"#10b981",textTransform:"uppercase",letterSpacing:"0.05em",marginBottom:10,display:"flex",alignItems:"center",gap:6}}>
                     <span style={{width:8,height:8,borderRadius:"50%",background:"#10b981",display:"inline-block"}}/>
-                    VENCEN HOY — {cobrosHoy.length}
+                    VENCEN HOY — {hF.length}
                   </div>
-                  {cobrosHoy.map(c=><TarjetaCobro key={`${c._tipo}-${c.id}`} c={c} clients={clients} t={t} onCobrar={marcarCobradoMob} onNotas={setNotasCobro} onReprogramar={setModifCobroMob} colorBorde="#10b981"/>)}
+                  {hF.map(c=><TarjetaCobro key={`${c._tipo}-${c.id}`} c={c} clients={clients} t={t} onCobrar={marcarCobradoMob} onNotas={setNotasCobro} onReprogramar={setModifCobroMob} onAbrir={(x)=>setCobroAbierto({tipo:x._tipo,id:x.id})} colorBorde="#10b981"/>)}
                 </div>
               )}
 
-              {(filtroCobros==="todos"||filtroCobros==="proximos")&&cobrosMañana.length>0&&(
+              {(filtroCobros==="todos"||filtroCobros==="proximos")&&pF.length>0&&(
                 <div style={{marginBottom:18}}>
                   <div style={{fontSize:11,fontWeight:700,color:CELESTE,textTransform:"uppercase",letterSpacing:"0.05em",marginBottom:10,display:"flex",alignItems:"center",gap:6}}>
                     <span style={{width:8,height:8,borderRadius:"50%",background:CELESTE,display:"inline-block"}}/>
-                    PRÓXIMOS (1-3 DÍAS) — {cobrosMañana.length}
+                    PRÓXIMOS (1-3 DÍAS) — {pF.length}
                   </div>
-                  {cobrosMañana.map(c=><TarjetaCobro key={`${c._tipo}-${c.id}`} c={c} clients={clients} t={t} onCobrar={marcarCobradoMob} onNotas={setNotasCobro} onReprogramar={setModifCobroMob} colorBorde={CELESTE}/>)}
+                  {pF.map(c=><TarjetaCobro key={`${c._tipo}-${c.id}`} c={c} clients={clients} t={t} onCobrar={marcarCobradoMob} onNotas={setNotasCobro} onReprogramar={setModifCobroMob} onAbrir={(x)=>setCobroAbierto({tipo:x._tipo,id:x.id})} colorBorde={CELESTE}/>)}
                 </div>
+              )}
+
+              {qn&&cobrosDia.length>0&&vF.length+hF.length+pF.length===0&&(
+                <div style={{textAlign:"center",padding:"30px 0",color:t.sub,fontSize:14}}>No encontré cobros de “{busqCobros}”.</div>
               )}
 
               {/* Mensaje cuando el filtro no tiene resultados */}
@@ -5289,6 +5478,7 @@ export default function App(){
             <div style={{position:"fixed",left:14,right:14,bottom:92,zIndex:300,background:t.card,borderRadius:28,padding:"16px 14px",border:`1px solid ${t.border}`,boxShadow:"0 18px 44px rgba(0,0,0,0.45)",maxHeight:"68vh",overflowY:"auto",animation:"fadeSlideUp 0.18s ease both"}}>
               {fabModo==="nuevo"?(
                 <>
+                  <BuscadorUniversal clients={clients} creditos={creditos} productos={productos} ventasContado={ventasContado} onAbrir={(id)=>{setFichaId(id);setFabOpen(false);}} t={t}/>
                   <div style={{fontSize:13,fontWeight:800,color:t.sub,margin:"0 4px 10px"}}>¿Qué querés crear?</div>
                   <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
                     {[
@@ -5340,6 +5530,11 @@ export default function App(){
             </div>
           </>
         )}
+
+        <FichaCobro c={cobroAbierto?cobrosDia.find(x=>x._tipo===cobroAbierto.tipo&&x.id===cobroAbierto.id):null} clients={clients} onClose={()=>setCobroAbierto(null)}
+          onCobrar={async(x)=>{await marcarCobradoMob(x);setCobroAbierto(null);}} onReprogramar={(x)=>{setCobroAbierto(null);setModifCobroMob(x);}}
+          onNotas={(x)=>{setCobroAbierto(null);setNotasCobro(x);}} onFicha={(id)=>{setCobroAbierto(null);setFichaId(id);}} t={t}/>
+        <FichaCliente cliente={fichaId!=null?clients.find(c=>c.id===fichaId):null} creditos={creditos} productos={productos} ventasContado={ventasContado} onClose={()=>setFichaId(null)} onIr={(sc)=>{setFichaId(null);setScreen(sc);}} t={t}/>
 
         {/* Modal de notas desde Cobros del día */}
         <ModalReprogramar item={modifCobroMob} onClose={()=>setModifCobroMob(null)} setCreditos={setCreditos} setProductos={setProductos} t={t}/>

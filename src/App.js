@@ -74,7 +74,7 @@ const crearDetalleCuotasDesde=(primerPago,frecuencia,cantCuotas)=>{
 };
 
 // Helpers para convertir entre snake_case (Supabase) y camelCase (App)
-const clientFromDB=(r)=>({id:r.id,nombre:r.nombre,apellido:r.apellido,dni:r.dni||"",email:r.email||"",tel:r.tel||"",ciudad:r.ciudad||"",provincia:r.provincia||"",estado:r.estado||"Al día",score:r.score||75,sueldo:r.sueldo||"",ocupacion:r.ocupacion||"",empresa:r.empresa||"",estadoCivil:r.estado_civil||"",nacimiento:r.nacimiento||"",notas:r.notas||"",usuarioId:r.usuario_id||0,dniFrenteUrl:r.dni_frente||"",dniDorsoUrl:r.dni_dorso||"",direccion:r.direccion||"",mapsLink:r.maps_link||""});
+const clientFromDB=(r)=>({id:r.id,nombre:r.nombre,apellido:r.apellido,dni:r.dni||"",email:r.email||"",tel:r.tel||"",ciudad:r.ciudad||"",provincia:r.provincia||"",estado:r.estado||"Al día",score:r.score||75,sueldo:r.sueldo||"",ocupacion:r.ocupacion||"",empresa:r.empresa||"",estadoCivil:r.estado_civil||"",nacimiento:r.nacimiento||"",notas:r.notas||"",usuarioId:r.usuario_id||0,dniFrenteUrl:r.dni_frente||"",dniDorsoUrl:r.dni_dorso||"",direccion:r.direccion||"",mapsLink:r.maps_link||"",porTrabajar:r.por_trabajar||null});
 const creditoFromDB=(r)=>({id:r.id,clienteId:r.cliente_id,clienteNombre:r.cliente_nombre,monto:r.monto,totalCobrar:r.total_cobrar,ganancia:r.ganancia,cuotas:r.cuotas,cuotasPagadas:r.cuotas_pagadas||0,valorCuota:r.valor_cuota,saldoCobrado:r.saldo_cobrado||0,saldoPendiente:r.saldo_pendiente,frecuencia:r.frecuencia,fechaOtorg:r.fecha_otorg,proximoPago:r.proximo_pago,estado:r.estado,comentarios:r.comentarios||"",historial:r.historial||[],detalleCuotas:r.detalle_cuotas||[],usuarioId:r.usuario_id||0,pagareUrl:r.pagare_url||""});
 const productoFromDB=(r)=>({id:r.id,clienteId:r.cliente_id,clienteNombre:r.cliente_nombre,producto:r.producto,inversion:r.inversion,precioFinanciado:r.precio_financiado,ganancia:r.ganancia,cuotas:r.cuotas,cuotasPagadas:r.cuotas_pagadas||0,saldoCobrado:r.saldo_cobrado||0,saldoPendiente:r.saldo_pendiente||r.precio_financiado||0,valorCuota:r.valor_cuota||Math.round((r.precio_financiado||0)/(r.cuotas||1)),estado:r.estado,frecuencia:r.frecuencia,usuarioId:r.usuario_id||0,detalleCuotas:r.detalle_cuotas||[],fechaOtorg:r.fecha_otorg||"",proximoPago:r.proximo_pago||"",entrega:r.entrega||0,comentarios:r.comentarios||"",historial:r.historial||[]});
 
@@ -712,7 +712,7 @@ const RingCobro=({cobrado,pendiente,calle,ganancia,t})=>{
   const pct=total>0?Math.round((cobrado/total)*100):0;
   const R=40,C=2*Math.PI*R;
   return(
-    <div style={{background:t.card,borderRadius:24,padding:"18px 20px",marginBottom:16,border:`1px solid ${t.border}`}}>
+    <div style={{background:t.card,borderRadius:24,padding:"18px 20px",marginBottom:16,border:bordeSuave(t)}}>
       <div style={{display:"flex",alignItems:"center",gap:16,flexWrap:"wrap"}}>
         <svg width="112" height="112" viewBox="0 0 104 104" role="img" aria-label={`${pct} por ciento cobrado`} style={{flexShrink:0}}>
           <circle cx="52" cy="52" r={R} fill="none" stroke={total>0?t.gold:t.border} strokeWidth="12"/>
@@ -736,7 +736,7 @@ const RingCobro=({cobrado,pendiente,calle,ganancia,t})=>{
 };
 
 const MetricCard=({label,value,icon,color,sub,t})=>(
-  <div style={{position:"relative",background:t.card,borderRadius:20,padding:"18px 18px 16px",border:`1px solid ${t.border}`,display:"flex",flexDirection:"column",gap:10,overflow:"hidden",transition:"transform 0.2s,box-shadow 0.2s"}}
+  <div style={{position:"relative",background:t.card,borderRadius:20,padding:"18px 18px 16px",border:bordeSuave(t),display:"flex",flexDirection:"column",gap:10,overflow:"hidden",transition:"transform 0.2s,box-shadow 0.2s"}}
     onMouseEnter={e=>{e.currentTarget.style.transform="translateY(-2px)";e.currentTarget.style.boxShadow=`0 8px 24px ${color}22`;}}
     onMouseLeave={e=>{e.currentTarget.style.transform="translateY(0)";e.currentTarget.style.boxShadow="none";}}>
     {/* Acento de color superior */}
@@ -744,7 +744,7 @@ const MetricCard=({label,value,icon,color,sub,t})=>(
     <div style={{position:"absolute",top:-20,right:-20,width:80,height:80,borderRadius:"50%",background:`${color}0d`,pointerEvents:"none"}}/>
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
       <span style={{fontSize:10.5,color:t.sub,fontWeight:800,textTransform:"uppercase",letterSpacing:"0.08em"}}>{label}</span>
-      <span style={{width:38,height:38,borderRadius:11,background:`${color}1a`,display:"flex",alignItems:"center",justifyContent:"center",color,flexShrink:0,boxShadow:`inset 0 0 0 1px ${color}22`}}><Icon name={icon} size={18}/></span>
+      <span style={{width:38,height:38,borderRadius:11,background:`${color}1a`,display:"flex",alignItems:"center",justifyContent:"center",color,flexShrink:0,border:bordeSuave(t,true)}}><Icon name={icon} size={18}/></span>
     </div>
     <div style={{fontSize:23,fontWeight:900,color:t.text,letterSpacing:"-0.5px",lineHeight:1.1}}>{value}</div>
     {sub&&<div style={{fontSize:11,color:t.sub,fontWeight:500}}>{sub}</div>}
@@ -1668,6 +1668,7 @@ const Dashboard=({clients,creditos,setCreditos,productos,setProductos,ventasCont
   const [mesPDF,setMesPDF]=useState(hoy.getMonth()+1);
   const [anioPDF,setAnioPDF]=useState(hoy.getFullYear());
   const [tabPagos,setTabPagos]=useState("aldia");
+  const [mesProy,setMesProy]=useState(null);
   const [ordenRank,setOrdenRank]=useState("ganEsp");
   const [clienteExpandido,setClienteExpandido]=useState(null);
   const [mesSel,setMesSel]=useState(hoy.getMonth()); // mes seleccionado para el panel mensual (0-11)
@@ -2400,6 +2401,14 @@ const Dashboard=({clients,creditos,setCreditos,productos,setProductos,ventasCont
         });
         const maxVal=Math.max(...dataProy.map(d=>d.total),1);
         const totalProy6=dataProy.reduce((s,d)=>s+d.total,0);
+        let filasMes=[];
+        if(mesProy!=null&&meses[mesProy]){
+          const m=meses[mesProy];
+          const enMes=(o)=>(o.detalleCuotas||[]).filter(d=>d.estado!=="Pagada"&&d.fechaVenc>=m.desde&&d.fechaVenc<=m.hasta);
+          creditos.filter(c=>c.estado!=="Finalizado").forEach(c=>{const cs=enMes(c);if(cs.length)filasMes.push({id:"c"+c.id,nombre:c.clienteNombre,tipo:"Crédito",prod:false,cs,monto:cs.reduce((a,d)=>a+(d.valorCuotaEditado||c.valorCuota||0),0)});});
+          productosActivos.forEach(p=>{const cs=enMes(p);if(cs.length)filasMes.push({id:"p"+p.id,nombre:p.clienteNombre,tipo:p.producto,prod:true,cs,monto:cs.reduce((a,d)=>a+(d.valorCuotaEditado||p.valorCuota||0),0)});});
+          filasMes.sort((a,b)=>b.monto-a.monto);
+        }
         return(
           <div style={{background:t.card,borderRadius:20,border:`1px solid ${t.border}`,padding:"20px 24px",marginBottom:18}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:16,flexWrap:"wrap",gap:8}}>
@@ -2410,7 +2419,7 @@ const Dashboard=({clients,creditos,setCreditos,productos,setProductos,ventasCont
               {dataProy.map((d,i)=>{
                 const esActual=i===0;
                 return(
-                  <div key={d.name} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:4,height:"100%",justifyContent:"flex-end"}}>
+                  <div key={d.name} role="button" tabIndex={0} aria-label={`Ver detalle de ${d.name}`} onClick={()=>setMesProy(mesProy===i?null:i)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" ")setMesProy(mesProy===i?null:i);}} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:4,height:"100%",justifyContent:"flex-end",cursor:"pointer",opacity:mesProy==null||mesProy===i?1:0.4,transition:"opacity .2s"}}>
                     <div style={{fontSize:10,color:t.text,fontWeight:700,marginBottom:2}}>{d.total>0?fmt(d.total).replace(/\.000$/,"k"):""}</div>
                     <div style={{width:"100%",display:"flex",flexDirection:"column",gap:1,borderRadius:"4px 4px 0 0",overflow:"hidden"}}>
                       {d.productos>0&&<div style={{height:`${(d.productos/maxVal)*130}px`,background:"#10b981",minHeight:d.productos>0?4:0}}/>}
@@ -2426,6 +2435,30 @@ const Dashboard=({clients,creditos,setCreditos,productos,setProductos,ventasCont
               <span style={{display:"flex",alignItems:"center",gap:4}}><span style={{width:10,height:10,borderRadius:2,background:"#10b981",display:"inline-block"}}/> Ventas financiadas</span>
               <span style={{display:"flex",alignItems:"center",gap:4}}><span style={{width:10,height:10,borderRadius:2,background:"#f59e0b",display:"inline-block"}}/> Mes actual</span>
             </div>
+            {mesProy==null&&<div style={{textAlign:"center",fontSize:11,color:t.sub,marginTop:10}}>Tocá una barra para ver qué clientes vencen ese mes</div>}
+            {mesProy!=null&&(
+              <div style={{marginTop:14,borderTop:`1px solid ${t.border}`,paddingTop:12}}>
+                <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8,gap:8}}>
+                  <div><div style={{fontSize:14,fontWeight:800,color:t.text}}>Vencen en {meses[mesProy].label}</div><div style={{fontSize:11,color:t.sub}}>{filasMes.length} cliente{filasMes.length!==1?"s":""} · {fmt(dataProy[mesProy].total)}</div></div>
+                  <button onClick={()=>setMesProy(null)} aria-label="Cerrar detalle" style={{background:"none",border:`1px solid ${t.border}`,color:t.sub,borderRadius:10,width:32,height:32,cursor:"pointer",fontSize:15}}>✕</button>
+                </div>
+                {filasMes.length===0&&<div style={{fontSize:13,color:t.sub,padding:"8px 0"}}>No hay cuotas pendientes ese mes.</div>}
+                <div style={{display:"flex",flexDirection:"column",gap:6,maxHeight:340,overflowY:"auto"}}>
+                  {filasMes.map(f=>(
+                    <div key={f.id} style={{display:"flex",alignItems:"center",gap:10,background:t.bg,borderRadius:14,padding:"10px 12px"}}>
+                      <div style={{flex:1,minWidth:0}}>
+                        <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>
+                          <span style={{fontSize:13,fontWeight:800,color:t.text}}>{f.nombre}</span>
+                          <span style={{fontSize:10,fontWeight:700,borderRadius:20,padding:"1px 8px",background:f.prod?"#10b98122":CELESTE+"26",color:f.prod?"#10b981":CELESTE}}>{f.tipo}</span>
+                        </div>
+                        <div style={{fontSize:11,color:t.sub,marginTop:2}}>{f.cs.length} cuota{f.cs.length!==1?"s":""} · {f.cs.map(d=>fmtFecha(d.fechaVenc).slice(0,5)).join(", ")}</div>
+                      </div>
+                      <div style={{fontSize:14,fontWeight:900,color:t.text,flexShrink:0}}>{fmt(f.monto)}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         );
       })()}
@@ -2926,7 +2959,7 @@ const ModalNotas=({open,onClose,item,tabla,onSaved,t})=>{
   );
 };
 
-const Creditos=({creditos,setCreditos,clients,productos=[],usuarioActual,soloVer=false,abrirNuevo=null,onNuevoUsado,t})=>{
+const Creditos=({creditos,setCreditos,clients,productos=[],usuarioActual,soloVer=false,abrirNuevo=null,onNuevoUsado,abrirRefi=null,onRefiUsado,t})=>{
   const [search,setSearch]=useState("");
   const [filtroEst,setFiltroEst]=useState("Todos");
   const [modal,setModal]=useState(false);
@@ -2967,6 +3000,10 @@ const Creditos=({creditos,setCreditos,clients,productos=[],usuarioActual,soloVer
     setRefiItem(c);
     setRefiForm({interes:"25",cuotas:"4",frecuencia:c.frecuencia||"Mensual",primerPago:generarFechasCuotas(hoyISO,c.frecuencia||"Mensual",1)[0]||""});
   };
+  useEffect(()=>{
+    if(abrirRefi&&abrirRefi.tipo==="credito"){const it=creditos.find(x=>x.id===abrirRefi.id);if(it)abrirRefinanciar(it);if(onRefiUsado)onRefiUsado();}
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[abrirRefi]);
 
   const confirmarRefinanciar=async()=>{
     if(!refiItem)return;
@@ -3390,7 +3427,7 @@ const ModalRefinanciarProducto=({item,loading,onClose,onConfirm,t})=>{
   );
 };
 
-const Productos=({productos,setProductos,ventasContado,setVentasContado,clients,creditos=[],usuarioActual,soloVer=false,abrirNuevo=null,onNuevoUsado,t})=>{
+const Productos=({productos,setProductos,ventasContado,setVentasContado,clients,creditos=[],usuarioActual,soloVer=false,abrirNuevo=null,onNuevoUsado,abrirRefi=null,onRefiUsado,t})=>{
   const [modal,setModal]=useState(false);
   const [modalContado,setModalContado]=useState(false);
   const [editModal,setEditModal]=useState(false);
@@ -3402,6 +3439,10 @@ const Productos=({productos,setProductos,ventasContado,setVentasContado,clients,
   const [searchProd,setSearchProd]=useState("");
   const [filtroEstProd,setFiltroEstProd]=useState("Todos");
   const [refiItem,setRefiItem]=useState(null);
+  useEffect(()=>{
+    if(abrirRefi&&abrirRefi.tipo==="producto"){const it=productos.find(x=>x.id===abrirRefi.id);if(it)setRefiItem(it);if(onRefiUsado)onRefiUsado();}
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[abrirRefi]);
   const EF={clienteId:"",producto:"",inversion:"",precioFinanciado:"",cuotas:"",frecuencia:"Mensual",estado:"Activo",fechaOtorg:new Date().toISOString().slice(0,10),primerPago:"",entrega:""};
   const [form,setForm]=useState(EF);
   // Fecha sugerida del 1° cobro y la real (editable)
@@ -4112,7 +4153,7 @@ const BuscadorUniversal=({clients,creditos,productos,ventasContado,onAbrir,t})=>
   );
 };
 
-const FichaCliente=({cliente:c,creditos,productos,ventasContado,onClose,onIr,t})=>{
+const FichaCliente=({cliente:c,creditos,productos,ventasContado,onClose,onIr,onDerivar,t})=>{
   if(!c)return null;
   const o=opsDeCliente(c,creditos,productos,ventasContado);
   const num=(c.tel||"").replace(/\D/g,"");
@@ -4138,6 +4179,7 @@ const FichaCliente=({cliente:c,creditos,productos,ventasContado,onClose,onIr,t})
         <div style={{flex:1,minWidth:0}}><div style={{fontWeight:800,fontSize:17,color:t.text,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{c.nombre} {c.apellido}</div><div style={{fontSize:12,color:t.sub}}>Ficha del cliente</div></div>
       </div>
       <div style={{padding:"16px 16px 120px"}}>
+        {onDerivar&&<button onClick={()=>onDerivar(c.id)} style={{width:"100%",marginBottom:12,background:c.porTrabajar?"#f59e0b22":t.card,color:c.porTrabajar?"#f59e0b":t.text,border:`1px solid ${c.porTrabajar?"#f59e0b":t.border}`,borderRadius:14,padding:"12px",fontWeight:800,fontSize:13,cursor:"pointer"}}>🚩 {c.porTrabajar?`En Por trabajar: ${c.porTrabajar.motivo||"Sin motivo"} (editar)`:"Pasar a Por trabajar"}</button>}
         {num&&(
           <div style={{display:"flex",gap:10,marginBottom:14}}>
             <a href={`https://wa.me/54${num}`} target="_blank" rel="noopener noreferrer" style={{flex:1,background:"#25D366",color:"#fff",borderRadius:14,padding:"12px",textAlign:"center",fontWeight:800,fontSize:14,textDecoration:"none"}}>WhatsApp</a>
@@ -4167,7 +4209,7 @@ const FichaCliente=({cliente:c,creditos,productos,ventasContado,onClose,onIr,t})
 };
 
 // ── FICHA DE UN COBRO (al tocar la tarjeta en Cobros del día) ───────────────
-const FichaCobro=({c,clients,onClose,onCobrar,onReprogramar,onNotas,onFicha,t})=>{
+const FichaCobro=({c,clients,onClose,onCobrar,onReprogramar,onNotas,onFicha,onDerivar,t})=>{
   if(!c)return null;
   const cli=clients.find(x=>x.id===c.clienteId);
   const num=(cli?.tel||"").replace(/\D/g,"");
@@ -4248,7 +4290,8 @@ const FichaCobro=({c,clients,onClose,onCobrar,onReprogramar,onNotas,onFicha,t})=
       </div>
       <div style={{position:"fixed",left:0,right:0,bottom:0,padding:"12px 16px 18px",background:t.bg,borderTop:`1px solid ${t.border}`,display:"flex",gap:8}}>
         <button onClick={()=>onCobrar(c)} style={{flex:2,background:"#10b981",color:"#fff",border:"none",borderRadius:14,padding:"14px",fontWeight:800,fontSize:15,cursor:"pointer"}}>✓ Marcar cobrado</button>
-        <button onClick={()=>onReprogramar(c)} style={{flex:1,background:t.card,color:t.text,border:`1px solid ${t.border}`,borderRadius:14,padding:"14px",fontWeight:800,fontSize:14,cursor:"pointer"}}>📅 Reprogramar</button>
+        <button onClick={()=>onReprogramar(c)} style={{flex:1,background:t.card,color:t.text,border:`1px solid ${t.border}`,borderRadius:14,padding:"14px 6px",fontWeight:800,fontSize:13,cursor:"pointer"}}>📅 Reprogramar</button>
+        {onDerivar&&cli&&<button onClick={()=>onDerivar(cli.id)} style={{flex:1,background:"#f59e0b22",color:"#f59e0b",border:"1px solid #f59e0b",borderRadius:14,padding:"14px 6px",fontWeight:800,fontSize:13,cursor:"pointer"}}>🚩 Por trabajar</button>}
       </div>
     </div>
   );
@@ -4281,6 +4324,7 @@ const armarTema=(dark,paletaId,acento)=>{
   if(acento&&/^#[0-9a-fA-F]{6}$/.test(acento))th={...th,accent:acento,onAccent:colorLum(acento)>0.55?"#0B1F2E":"#ffffff"};
   return th;
 };
+const bordeSuave=(t,fuerte)=>colorLum(t.bg)<0.5?`1px solid ${fuerte?"#ffffff88":"#ffffff55"}`:`1px solid ${t.border}`;
 const PanelColores=({dark,setDark,paletaId,setPaletaId,acento,setAcento,t})=>(
   <div>
     <div style={{fontSize:11,fontWeight:800,color:t.sub,textTransform:"uppercase",letterSpacing:"0.08em",margin:"0 4px 8px"}}>Modo</div>
@@ -4307,6 +4351,89 @@ const PanelColores=({dark,setDark,paletaId,setPaletaId,acento,setAcento,t})=>(
     </div>
   </div>
 );
+
+// ── POR TRABAJAR ─────────────────────────────────────────────────────────────
+const MOTIVOS_PT=["No contesta","Promete y no paga","Se atrasa seguido","Problemas para pagar","Otro"];
+const ModalDerivar=({cliente,onClose,onSave,t})=>{
+  const [motivo,setMotivo]=useState(cliente?.porTrabajar?.motivo||"");
+  const [nota,setNota]=useState(cliente?.porTrabajar?.nota||"");
+  const [guardando,setGuardando]=useState(false);
+  if(!cliente)return null;
+  const yaEsta=!!cliente.porTrabajar;
+  return(
+    <div onClick={onClose} style={{position:"fixed",inset:0,zIndex:460,background:"rgba(4,12,20,0.6)",display:"flex",alignItems:"center",justifyContent:"center",padding:20}}>
+      <div onClick={e=>e.stopPropagation()} style={{background:t.card,borderRadius:22,border:`1px solid ${t.border}`,padding:18,width:"100%",maxWidth:400,maxHeight:"90vh",overflowY:"auto"}}>
+        <div style={{fontSize:16,fontWeight:800,color:t.text}}>{yaEsta?"Editar seguimiento":"Pasar a \"Por trabajar\""}</div>
+        <div style={{fontSize:12,color:t.sub,margin:"2px 0 12px"}}>{cliente.nombre} {cliente.apellido}</div>
+        <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:10}}>
+          {MOTIVOS_PT.map(m=>(
+            <button key={m} onClick={()=>setMotivo(m)} style={{padding:"7px 12px",borderRadius:20,border:"none",fontSize:12,fontWeight:700,cursor:"pointer",background:motivo===m?"#f59e0b":t.bg,color:motivo===m?"#0B1F2E":t.sub}}>{m}</button>
+          ))}
+        </div>
+        <textarea value={nota} onChange={e=>setNota(e.target.value)} placeholder="Nota opcional: qué pasó o qué hay que hacer" rows={3} style={{width:"100%",boxSizing:"border-box",background:t.input,border:`1px solid ${t.inputBorder}`,color:t.text,borderRadius:12,padding:"10px 12px",fontSize:13,outline:"none",resize:"vertical",fontFamily:"inherit"}}/>
+        <div style={{display:"flex",gap:8,marginTop:12}}>
+          <button onClick={onClose} style={{flex:1,background:t.bg,color:t.text,border:"none",borderRadius:12,padding:"12px",fontWeight:700,fontSize:14,cursor:"pointer"}}>Cancelar</button>
+          <button disabled={guardando} onClick={async()=>{setGuardando(true);const ok=await onSave({motivo:motivo||"Sin motivo",nota:nota.trim()});setGuardando(false);if(ok)onClose();}} style={{flex:1.5,background:"#f59e0b",color:"#0B1F2E",border:"none",borderRadius:12,padding:"12px",fontWeight:800,fontSize:14,cursor:"pointer"}}>{guardando?"Guardando...":(yaEsta?"Guardar":"Derivar")}</button>
+        </div>
+      </div>
+    </div>
+  );
+};
+const PanelPorTrabajar=({clients,cobrosPT,vencidasDe,deuda,hoy,onCobrar,onReprogramar,onNotas,onAbrir,onEditar,onDevolver,onFicha,onRefinanciar,t})=>{
+  const lista=clients.filter(c=>c.porTrabajar).map(c=>{
+    const ops=cobrosPT.filter(x=>x.clienteId===c.id);
+    const v=ops.reduce((a,x)=>{const r=vencidasDe(x);return{n:a.n+r.n,m:a.m+r.m};},{n:0,m:0});
+    return{c,ops,v};
+  }).sort((a,b)=>b.v.m-a.v.m);
+  const dias=(iso)=>{if(!iso)return null;const f=parseFechaFlex(iso);return f?Math.max(0,Math.round((hoy-f)/86400000)):null;};
+  return(
+    <div style={{maxWidth:640}}>
+      <h1 style={{fontSize:20,fontWeight:900,color:t.text,margin:"0 0 2px"}}>🚩 Por trabajar</h1>
+      <p style={{color:t.sub,margin:"0 0 12px",fontSize:12}}>Clientes que necesitan seguimiento</p>
+      <div style={{display:"flex",gap:10,marginBottom:14}}>
+        <div style={{flex:1,background:t.card,borderRadius:18,padding:"10px 14px",border:bordeSuave(t)}}><div style={{fontSize:11,color:t.sub,fontWeight:700}}>Clientes</div><div style={{fontSize:22,fontWeight:900,color:t.text}}>{lista.length}</div></div>
+        <div style={{flex:2,background:t.card,borderRadius:18,padding:"10px 14px",border:bordeSuave(t)}}><div style={{fontSize:11,color:t.sub,fontWeight:700}}>Deuda vencida</div><div style={{fontSize:22,fontWeight:900,color:"#f87171"}}>{fmt(deuda)}</div></div>
+      </div>
+      {lista.length===0&&(
+        <div style={{textAlign:"center",padding:"40px 10px",color:t.sub}}>
+          <div style={{fontSize:40,marginBottom:8}}>🙌</div>
+          <div style={{fontSize:15,fontWeight:700,color:t.text}}>No hay clientes en seguimiento</div>
+          <div style={{fontSize:13,marginTop:6}}>Desde la ficha de un cobro podés pasar un cliente a Por trabajar.</div>
+        </div>
+      )}
+      {lista.map(({c,ops,v})=>{
+        const d=dias(c.porTrabajar.fecha);
+        const num=(c.tel||"").replace(/\D/g,"");
+        return(
+          <div key={c.id} style={{background:t.card,border:"2px solid #f59e0b",borderRadius:22,padding:"14px 14px 12px",marginBottom:14}}>
+            <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+              <span style={{fontWeight:800,color:t.text,fontSize:15,flex:1}}>{c.nombre} {c.apellido}</span>
+              <span style={{fontSize:11,fontWeight:800,color:"#f59e0b",background:"#f59e0b26",borderRadius:20,padding:"3px 10px"}}>{c.porTrabajar.motivo||"Sin motivo"}</span>
+            </div>
+            <div style={{fontSize:11,color:t.sub,margin:"4px 0 6px"}}>En seguimiento{d!=null?` hace ${d} día${d!==1?"s":""}`:""} · {v.n} cuota{v.n!==1?"s":""} vencida{v.n!==1?"s":""}</div>
+            <div style={{fontSize:20,fontWeight:900,color:v.m>0?"#f87171":t.text}}>{fmt(v.m)}</div>
+            {c.porTrabajar.nota&&<div style={{background:t.bg,borderLeft:"3px solid #f59e0b",borderRadius:8,padding:"7px 10px",fontSize:12,color:t.text,margin:"8px 0",lineHeight:1.4}}>{c.porTrabajar.nota}</div>}
+            <div style={{display:"flex",gap:6,margin:"8px 0 10px",flexWrap:"wrap"}}>
+              {num&&<a href={`https://wa.me/54${num}`} target="_blank" rel="noopener noreferrer" style={{background:"#25D366",color:"#fff",borderRadius:10,padding:"8px 12px",fontSize:12,fontWeight:800,textDecoration:"none"}}>WhatsApp</a>}
+              <button onClick={()=>onFicha(c.id)} style={{background:t.bg,color:t.text,border:`1px solid ${t.border}`,borderRadius:10,padding:"8px 12px",fontSize:12,fontWeight:800,cursor:"pointer"}}>Ficha</button>
+              <button onClick={()=>onEditar(c)} style={{background:t.bg,color:t.text,border:`1px solid ${t.border}`,borderRadius:10,padding:"8px 12px",fontSize:12,fontWeight:800,cursor:"pointer"}}>Editar motivo</button>
+            </div>
+            {ops.length===0&&<div style={{fontSize:12,color:t.sub,padding:"6px 0"}}>No tiene cuotas pendientes. Podés devolverlo a Cobros del día.</div>}
+            {ops.map(x=>(
+              <div key={`${x._tipo}-${x.id}`}>
+                <TarjetaCobro c={x} colorBorde={x.diff<0?"#ef4444":x.diff===0?"#10b981":CELESTE} clients={clients} t={t} onCobrar={onCobrar} onNotas={onNotas} onReprogramar={onReprogramar} onAbrir={onAbrir}/>
+                {x.saldoPendiente>0&&<button onClick={()=>onRefinanciar(x)} style={{width:"100%",marginTop:-2,marginBottom:10,background:"none",border:`1px dashed ${t.border}`,color:t.accent,borderRadius:12,padding:"9px",fontSize:12,fontWeight:800,cursor:"pointer"}}>🔄 Refinanciar {x._tipo==="producto"?"esta venta":"este crédito"}</button>}
+              </div>
+            ))}
+            <div style={{textAlign:"right",marginTop:4}}>
+              <button onClick={()=>onDevolver(c)} style={{background:"none",border:"none",color:t.sub,fontSize:12,textDecoration:"underline",cursor:"pointer"}}>Devolver a Cobros del día</button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
 
 const PanelSeguimiento=({creditos,productos,clients,setCreditos,setProductos,t})=>{
   const [filtro,setFiltro]=useState("todos");
@@ -4958,6 +5085,8 @@ export default function App(){
   const [fabModal,setFabModal]=useState(null);
   const [busqCobros,setBusqCobros]=useState("");
   const [cobroAbierto,setCobroAbierto]=useState(null);
+  const [derivarId,setDerivarId]=useState(null);
+  const [abrirRefi,setAbrirRefi]=useState(null);
   const [filtroCobros,setFiltroCobros]=useState("todos"); // todos|vencidos|hoy|proximos
   const [modifCobroMob,setModifCobroMob]=useState(null);
   const [notasCobro,setNotasCobro]=useState(null); // ítem cuyas notas se están viendo en Cobros del día
@@ -5250,6 +5379,7 @@ export default function App(){
     );
   }
 
+  const nPTnav=clients.filter(c=>c.porTrabajar).length;
   const NAV=[
     {id:"dashboard",label:"Dashboard",icon:"dashboard"},
     {id:"clientes",label:"Clientes",icon:"users"},
@@ -5263,22 +5393,21 @@ export default function App(){
     {id:"perfiles",label:"Calificación",icon:"users"},
     {id:"alertas",label:"Alertas",icon:"alert"},
     {id:"presupuesto",label:"Presupuesto",icon:"coin"},
+    {id:"portrabajar",label:nPTnav>0?`Por trabajar (${nPTnav})`:"Por trabajar",icon:"alert"},
     ...(esAdmin?[{id:"usuarios",label:"Usuarios",icon:"users"}]:[]),
     {id:"papelera",label:"Papelera",icon:"trash"},
   ];
   const alertCount=creditos.filter(c=>c.estado==="Moroso"||c.estado==="Atrasado").length;
 
   // ── MODO MÓVIL ────────────────────────────────────────────────────────────────
-  if(mobile){
-
-
     // ── PANTALLA COBROS DEL DÍA ──
     const hoyMob=new Date();hoyMob.setHours(0,0,0,0);
     const fuentePagosMob=[
       ...creditos.filter(c=>c.estado!=="Finalizado").map(c=>({...c,_tipo:"credito"})),
       ...productos.filter(p=>p.estado!=="Finalizado").map(p=>({...p,monto:p.inversion,totalCobrar:p.precioFinanciado,historial:[],_tipo:"producto",_etiqueta:p.producto})),
     ];
-    const cobrosDia=fuentePagosMob.map(c=>{
+    const idsPT=new Set(clients.filter(c=>c.porTrabajar).map(c=>c.id));
+    const armarCobro=(c)=>{
       const det=c.detalleCuotas||[];
       const pendientes=det.filter(d=>d.estado==="Pendiente"||d.estado==="Parcial").sort((a,b)=>new Date(a.fechaVenc)-new Date(b.fechaVenc));
       if(!pendientes.length)return null;
@@ -5286,10 +5415,23 @@ export default function App(){
       const proxFecha=prox.fechaVenc?new Date(prox.fechaVenc):null;
       if(proxFecha)proxFecha.setHours(0,0,0,0);
       const diff=proxFecha?Math.round((proxFecha-hoyMob)/(1000*60*60*24)):null;
-      if(diff===null||diff>3)return null;
+      if(diff===null)return null;
       const cat=diff<-15?"moroso":diff<0?"vencido":"aldia";
       return{...c,proxCuota:prox,diff,cat,pendientesCount:pendientes.length};
-    }).filter(Boolean).sort((a,b)=>a.diff-b.diff);
+    };
+    const todosCobros=fuentePagosMob.map(armarCobro).filter(Boolean).sort((a,b)=>a.diff-b.diff);
+    const cobrosDia=todosCobros.filter(c=>c.diff<=3&&!idsPT.has(c.clienteId));
+    const cobrosPT=todosCobros.filter(c=>idsPT.has(c.clienteId));
+    const nPT=idsPT.size;
+    const vencidasDe=(c)=>{let n=0,m=0;(c.detalleCuotas||[]).forEach(d=>{if(d.estado==="Pagada")return;const f=parseFechaFlex(d.fechaVenc);if(f&&f<hoyMob){n++;m+=Math.max(0,(d.valorCuotaEditado||c.valorCuota||0)-(d.montoPagado||0));}});return{n,m};};
+    const deudaPT=cobrosPT.reduce((a,c)=>a+vencidasDe(c).m,0);
+    const guardarPT=async(id,valor)=>{
+      if(!navigator.onLine){alert("Necesitás conexión a internet para hacer esto.");return false;}
+      const {error}=await sb.from("clientes").update({por_trabajar:valor}).eq("id",id);
+      if(error){alert("No se pudo guardar. Falta crear la columna en Supabase.\n\nCorré esta línea en el SQL Editor:\n\nalter table clientes add column if not exists por_trabajar jsonb;");return false;}
+      setClients(cs=>cs.map(c=>c.id===id?{...c,porTrabajar:valor}:c));
+      return true;
+    };
 
     const cobrosHoy=cobrosDia.filter(c=>c.diff===0);
     const cobrosVencidos=cobrosDia.filter(c=>c.diff<0);
@@ -5351,6 +5493,8 @@ export default function App(){
       else setCreditos(cs=>cs.map(c=>c.id===o.id?{...c,...patch,historial:hist}:c));
       setRestablecerItem(null);
     };
+
+  if(mobile){
 
     return(
       <div style={{display:"flex",flexDirection:"column",minHeight:"100vh",fontFamily:"'Manrope','Segoe UI',system-ui,sans-serif",background:t.bg,color:t.text}}>
@@ -5421,6 +5565,13 @@ export default function App(){
                 <p style={{color:t.sub,margin:0,fontSize:12}}>{new Date().toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"long"})}</p>
               </div>
 
+              {nPT>0&&(
+                <button onClick={()=>setScreen("portrabajar")} style={{width:"100%",display:"flex",alignItems:"center",gap:10,background:"#f59e0b1f",border:"1px solid #f59e0b66",borderRadius:16,padding:"10px 14px",marginBottom:12,cursor:"pointer",textAlign:"left",color:t.text}}>
+                  <span style={{fontSize:18}}>🚩</span>
+                  <span style={{flex:1}}><span style={{display:"block",fontSize:13,fontWeight:800}}>{nPT} cliente{nPT!==1?"s":""} en Por trabajar</span><span style={{display:"block",fontSize:11,color:t.sub}}>{fmt(deudaPT)} vencidos · tocá para verlos</span></span>
+                  <span style={{color:t.sub}}>›</span>
+                </button>
+              )}
               {/* ── BUSCADOR + ARCO DEL DÍA ── */}
               <div style={{display:"flex",alignItems:"center",gap:8,background:t.card,borderRadius:16,padding:"0 14px",border:`1px solid ${t.border}`,marginBottom:12}}>
                 <span style={{fontSize:16}}>🔍</span>
@@ -5539,10 +5690,11 @@ export default function App(){
 
           {screen==="dashboard"&&<Dashboard clients={clients} creditos={creditos} setCreditos={setCreditos} productos={productos} setProductos={setProductos} ventasContado={ventasContado} t={t}/>}
           {screen==="clientes"&&<Clientes clients={clients} setClients={setClients} creditos={creditos} setCreditos={setCreditos} productos={productos} usuarioActual={usuarioActual} soloVer={soloVer} prefill={prefillCliente} onPrefillUsado={()=>setPrefillCliente(null)} t={t}/>}
-          {screen==="creditos"&&<Creditos creditos={creditos} setCreditos={setCreditos} clients={clients} productos={productos} usuarioActual={usuarioActual} soloVer={soloVer} abrirNuevo={abrirNuevo} onNuevoUsado={()=>setAbrirNuevo(null)} t={t}/>}
-          {screen==="productos"&&<Productos productos={productos} setProductos={setProductos} ventasContado={ventasContado} setVentasContado={setVentasContado} clients={clients} creditos={creditos} usuarioActual={usuarioActual} soloVer={soloVer} abrirNuevo={abrirNuevo} onNuevoUsado={()=>setAbrirNuevo(null)} t={t}/>}
+          {screen==="creditos"&&<Creditos creditos={creditos} setCreditos={setCreditos} clients={clients} productos={productos} usuarioActual={usuarioActual} soloVer={soloVer} abrirNuevo={abrirNuevo} onNuevoUsado={()=>setAbrirNuevo(null)} abrirRefi={abrirRefi} onRefiUsado={()=>setAbrirRefi(null)} t={t}/>}
+          {screen==="productos"&&<Productos productos={productos} setProductos={setProductos} ventasContado={ventasContado} setVentasContado={setVentasContado} clients={clients} creditos={creditos} usuarioActual={usuarioActual} soloVer={soloVer} abrirNuevo={abrirNuevo} onNuevoUsado={()=>setAbrirNuevo(null)} abrirRefi={abrirRefi} onRefiUsado={()=>setAbrirRefi(null)} t={t}/>}
           {screen==="cartera"&&<Cartera creditos={creditos} productos={productos} clients={clients} t={t}/>}
           {screen==="historial"&&<Historial creditos={creditos} productos={productos} ventasContado={ventasContado} clients={clients} t={t}/>}
+          {screen==="portrabajar"&&<PanelPorTrabajar clients={clients} cobrosPT={cobrosPT} vencidasDe={vencidasDe} deuda={deudaPT} hoy={hoyMob} onCobrar={marcarCobradoMob} onReprogramar={setModifCobroMob} onNotas={setNotasCobro} onAbrir={(x)=>setCobroAbierto({tipo:x._tipo,id:x.id})} onEditar={(c)=>setDerivarId(c.id)} onDevolver={async(c)=>{if(window.confirm(`¿Devolver a ${c.nombre} a Cobros del día?`))await guardarPT(c.id,null);}} onFicha={(id)=>setFichaId(id)} onRefinanciar={(x)=>{setAbrirRefi({tipo:x._tipo,id:x.id});setScreen(x._tipo==="producto"?"productos":"creditos");}} t={t}/>}
           {screen==="solicitudes"&&esAdmin&&<PanelSolicitudes clients={clients} setClients={setClients} usuarioActual={usuarioActual} setScreen={setScreen} onCambio={setSolNuevas} onAprobar={(f)=>{setPrefillCliente(f);setScreen("clientes");}} t={t}/>}
           {screen==="seguimiento"&&<PanelSeguimiento creditos={creditos} productos={productos} clients={clients} setCreditos={setCreditos} setProductos={setProductos} t={t}/>}
           {screen==="notas"&&<PanelNotas creditos={creditos} productos={productos} clients={clients} setCreditos={setCreditos} setProductos={setProductos} t={t}/>}
@@ -5638,6 +5790,7 @@ export default function App(){
                       {label:"Presupuesto",icon:"🧮",id:"presupuesto"},
                       {label:"Cartera",icon:"💼",id:"cartera"},
                       {label:"Papelera",icon:"🗑",id:"papelera"},
+                      {label:"Por trabajar",icon:"🚩",id:"portrabajar",badge:nPT},
                       ...(esAdmin?[{label:"Usuarios",icon:"👥",id:"usuarios"}]:[]),
                     ].map(op=>(
                       <button key={op.id} onClick={()=>{setScreen(op.id);setFabOpen(false);}}
@@ -5670,11 +5823,12 @@ export default function App(){
             </div>
           </div>
         )}
-        <FichaCobro c={cobroAbierto?cobrosDia.find(x=>x._tipo===cobroAbierto.tipo&&x.id===cobroAbierto.id):null} clients={clients} onClose={()=>setCobroAbierto(null)}
-          onCobrar={async(x)=>{await marcarCobradoMob(x);setCobroAbierto(null);}} onReprogramar={(x)=>{setCobroAbierto(null);setModifCobroMob(x);}}
+        <FichaCobro c={cobroAbierto?cobrosDia.concat(cobrosPT).find(x=>x._tipo===cobroAbierto.tipo&&x.id===cobroAbierto.id):null} clients={clients} onClose={()=>setCobroAbierto(null)}
+          onCobrar={async(x)=>{await marcarCobradoMob(x);setCobroAbierto(null);}} onDerivar={(id)=>{setCobroAbierto(null);setDerivarId(id);}} onReprogramar={(x)=>{setCobroAbierto(null);setModifCobroMob(x);}}
           onNotas={(x)=>{setCobroAbierto(null);setNotasCobro(x);}} onFicha={(id)=>{setCobroAbierto(null);setFichaId(id);}} t={t}/>
-        <FichaCliente cliente={fichaId!=null?clients.find(c=>c.id===fichaId):null} creditos={creditos} productos={productos} ventasContado={ventasContado} onClose={()=>setFichaId(null)} onIr={(sc)=>{setFichaId(null);setScreen(sc);}} t={t}/>
+        <FichaCliente cliente={fichaId!=null?clients.find(c=>c.id===fichaId):null} creditos={creditos} productos={productos} ventasContado={ventasContado} onClose={()=>setFichaId(null)} onDerivar={(id)=>{setFichaId(null);setDerivarId(id);}} onIr={(sc)=>{setFichaId(null);setScreen(sc);}} t={t}/>
 
+        <ModalDerivar key={derivarId} cliente={derivarId!=null?clients.find(c=>c.id===derivarId):null} onClose={()=>setDerivarId(null)} onSave={async(v)=>guardarPT(derivarId,{...v,fecha:(clients.find(c=>c.id===derivarId)?.porTrabajar?.fecha)||new Date().toISOString().slice(0,10)})} t={t}/>
         {/* Modal de notas desde Cobros del día */}
         <ModalReprogramar item={modifCobroMob} onClose={()=>setModifCobroMob(null)} setCreditos={setCreditos} setProductos={setProductos} t={t}/>
         <ModalNotas open={!!notasCobro} onClose={()=>setNotasCobro(null)} item={notasCobro} tabla={notasCobro?._tipo==="producto"?"productos":"creditos"}
@@ -5717,6 +5871,17 @@ export default function App(){
   // ── MODO ESCRITORIO ───────────────────────────────────────────────────────────
   return(
     <div style={{display:"flex",minHeight:"100vh",fontFamily:"'Manrope','Segoe UI',system-ui,sans-serif",background:t.bg,color:t.text}}>
+      <ModalDerivar key={derivarId} cliente={derivarId!=null?clients.find(c=>c.id===derivarId):null} onClose={()=>setDerivarId(null)} onSave={async(v)=>guardarPT(derivarId,{...v,fecha:(clients.find(c=>c.id===derivarId)?.porTrabajar?.fecha)||new Date().toISOString().slice(0,10)})} t={t}/>
+      <ModalReprogramar item={modifCobroMob} onClose={()=>setModifCobroMob(null)} setCreditos={setCreditos} setProductos={setProductos} t={t}/>
+      <ModalNotas open={!!notasCobro} onClose={()=>setNotasCobro(null)} item={notasCobro} tabla={notasCobro?._tipo==="producto"?"productos":"creditos"}
+        onSaved={(id,json)=>{
+          if(notasCobro?._tipo==="producto")setProductos(ps=>ps.map(x=>x.id===id?{...x,comentarios:json}:x));
+          else setCreditos(cs=>cs.map(x=>x.id===id?{...x,comentarios:json}:x));
+        }} t={t}/>
+      <FichaCobro c={cobroAbierto?cobrosDia.concat(cobrosPT).find(x=>x._tipo===cobroAbierto.tipo&&x.id===cobroAbierto.id):null} clients={clients} onClose={()=>setCobroAbierto(null)}
+        onCobrar={async(x)=>{await marcarCobradoMob(x);setCobroAbierto(null);}} onDerivar={(id)=>{setCobroAbierto(null);setDerivarId(id);}} onReprogramar={(x)=>{setCobroAbierto(null);setModifCobroMob(x);}}
+        onNotas={(x)=>{setCobroAbierto(null);setNotasCobro(x);}} onFicha={(id)=>{setCobroAbierto(null);setFichaId(id);}} t={t}/>
+      <FichaCliente cliente={fichaId!=null?clients.find(c=>c.id===fichaId):null} creditos={creditos} productos={productos} ventasContado={ventasContado} onClose={()=>setFichaId(null)} onDerivar={(id)=>{setFichaId(null);setDerivarId(id);}} onIr={(sc)=>{setFichaId(null);setScreen(sc);}} t={t}/>
       {colorModal&&(
         <div onClick={()=>setColorModal(false)} style={{position:"fixed",inset:0,zIndex:500,background:"rgba(4,12,20,0.6)",display:"flex",alignItems:"center",justifyContent:"center",padding:20}}>
           <div onClick={e=>e.stopPropagation()} style={{background:t.card,borderRadius:24,border:`1px solid ${t.border}`,padding:"20px 22px",width:"100%",maxWidth:460,maxHeight:"88vh",overflowY:"auto"}}>
@@ -5771,10 +5936,11 @@ export default function App(){
         <main style={{flex:1,padding:"26px",overflowY:"auto"}}>
           {screen==="dashboard"&&<Dashboard clients={clients} creditos={creditos} setCreditos={setCreditos} productos={productos} setProductos={setProductos} ventasContado={ventasContado} t={t}/>}
           {screen==="clientes"&&<Clientes clients={clients} setClients={setClients} creditos={creditos} setCreditos={setCreditos} productos={productos} usuarioActual={usuarioActual} soloVer={soloVer} prefill={prefillCliente} onPrefillUsado={()=>setPrefillCliente(null)} t={t}/>}
-          {screen==="creditos"&&<Creditos creditos={creditos} setCreditos={setCreditos} clients={clients} productos={productos} usuarioActual={usuarioActual} soloVer={soloVer} abrirNuevo={abrirNuevo} onNuevoUsado={()=>setAbrirNuevo(null)} t={t}/>}
-          {screen==="productos"&&<Productos productos={productos} setProductos={setProductos} ventasContado={ventasContado} setVentasContado={setVentasContado} clients={clients} creditos={creditos} usuarioActual={usuarioActual} soloVer={soloVer} abrirNuevo={abrirNuevo} onNuevoUsado={()=>setAbrirNuevo(null)} t={t}/>}
+          {screen==="creditos"&&<Creditos creditos={creditos} setCreditos={setCreditos} clients={clients} productos={productos} usuarioActual={usuarioActual} soloVer={soloVer} abrirNuevo={abrirNuevo} onNuevoUsado={()=>setAbrirNuevo(null)} abrirRefi={abrirRefi} onRefiUsado={()=>setAbrirRefi(null)} t={t}/>}
+          {screen==="productos"&&<Productos productos={productos} setProductos={setProductos} ventasContado={ventasContado} setVentasContado={setVentasContado} clients={clients} creditos={creditos} usuarioActual={usuarioActual} soloVer={soloVer} abrirNuevo={abrirNuevo} onNuevoUsado={()=>setAbrirNuevo(null)} abrirRefi={abrirRefi} onRefiUsado={()=>setAbrirRefi(null)} t={t}/>}
           {screen==="cartera"&&<Cartera creditos={creditos} productos={productos} clients={clients} t={t}/>}
           {screen==="historial"&&<Historial creditos={creditos} productos={productos} ventasContado={ventasContado} clients={clients} t={t}/>}
+          {screen==="portrabajar"&&<PanelPorTrabajar clients={clients} cobrosPT={cobrosPT} vencidasDe={vencidasDe} deuda={deudaPT} hoy={hoyMob} onCobrar={marcarCobradoMob} onReprogramar={setModifCobroMob} onNotas={setNotasCobro} onAbrir={(x)=>setCobroAbierto({tipo:x._tipo,id:x.id})} onEditar={(c)=>setDerivarId(c.id)} onDevolver={async(c)=>{if(window.confirm(`¿Devolver a ${c.nombre} a Cobros del día?`))await guardarPT(c.id,null);}} onFicha={(id)=>setFichaId(id)} onRefinanciar={(x)=>{setAbrirRefi({tipo:x._tipo,id:x.id});setScreen(x._tipo==="producto"?"productos":"creditos");}} t={t}/>}
           {screen==="solicitudes"&&esAdmin&&<PanelSolicitudes clients={clients} setClients={setClients} usuarioActual={usuarioActual} setScreen={setScreen} onCambio={setSolNuevas} onAprobar={(f)=>{setPrefillCliente(f);setScreen("clientes");}} t={t}/>}
           {screen==="seguimiento"&&<PanelSeguimiento creditos={creditos} productos={productos} clients={clients} setCreditos={setCreditos} setProductos={setProductos} t={t}/>}
           {screen==="notas"&&<PanelNotas creditos={creditos} productos={productos} clients={clients} setCreditos={setCreditos} setProductos={setProductos} t={t}/>}

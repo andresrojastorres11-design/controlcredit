@@ -3049,7 +3049,7 @@ const armarDocumento=(tipo,c,cli,ac)=>{
   const total=c.totalCobrar||Math.round((c.valorCuota||0)*(c.cuotas||1));
   const hoy=fechaLarga(new Date());
   const ciudad=esc(ac.ciudad||"");
-  const acre=`${esc(ac.nombre||"__________")}, DNI ${esc(ac.dni||"__________")}, con domicilio en ${esc(ac.domicilio||"__________")}`;
+  const acre=`${esc(ac.nombre||"__________")}${ac.dni?`, DNI ${esc(ac.dni)}`:""}${ac.domicilio?`, con domicilio en ${esc(ac.domicilio)}`:""}`;
   const deudor=`${esc(c.clienteNombre)}${cli?.dni?`, DNI ${esc(cli.dni)}`:""}`;
   const frec=String(c.frecuencia||"mensual").toLowerCase();
   const plan=`${c.cuotas} cuota${c.cuotas!==1?"s":""} ${frec}${c.cuotas!==1?"es":""} de $ ${fmt(c.valorCuota).replace(/^\$\s?/,"")}, venciendo la primera el ${primera} y la última el ${ultima}`;
@@ -3113,7 +3113,7 @@ const DocsCredito=({c,cli,usuarioId,onClose,onChange,t})=>{
   const [lista,setLista]=useState(null);
   const [err,setErr]=useState("");
   const [ac,setAc]=useState(leerAcreedor());
-  const [editAc,setEditAc]=useState(()=>{const a=leerAcreedor();return !(a.nombre&&a.dni&&a.domicilio&&a.ciudad);});
+  const [editAc,setEditAc]=useState(()=>{const a=leerAcreedor();return !(a.nombre&&a.ciudad);});
   const [busy,setBusy]=useState("");
   const cargar=async()=>{
     const {data,error}=await sb.from("firmas").select("*").eq("credito_id",c.id).order("created_at",{ascending:false});
@@ -3121,7 +3121,7 @@ const DocsCredito=({c,cli,usuarioId,onClose,onChange,t})=>{
     setLista(data||[]);if(onChange)onChange();
   };
   useEffect(()=>{cargar();},[]); // eslint-disable-line react-hooks/exhaustive-deps
-  const acOk=!!(ac.nombre&&ac.dni&&ac.domicilio&&ac.ciudad);
+  const acOk=!!(ac.nombre&&ac.ciudad);
   const guardarAc=()=>{try{localStorage.setItem("cc_acreedor",JSON.stringify(ac));}catch(e){}setEditAc(false);};
   const crear=async(tipo)=>{
     if(!acOk){setEditAc(true);return;}
@@ -3169,14 +3169,14 @@ const DocsCredito=({c,cli,usuarioId,onClose,onChange,t})=>{
           </div>
           {editAc?(
             <div style={{marginTop:8}}>
-              <input style={inp} placeholder="Nombre y apellido completo" value={ac.nombre||""} onChange={e=>setAc({...ac,nombre:e.target.value})}/>
-              <input style={inp} placeholder="DNI" inputMode="numeric" value={ac.dni||""} onChange={e=>setAc({...ac,dni:e.target.value})}/>
-              <input style={inp} placeholder="Domicilio (calle, número)" value={ac.domicilio||""} onChange={e=>setAc({...ac,domicilio:e.target.value})}/>
+              <input style={inp} placeholder="Nombre (o nombre del negocio, ej: Créditos AR)" value={ac.nombre||""} onChange={e=>setAc({...ac,nombre:e.target.value})}/>
+              <input style={inp} placeholder="DNI (opcional)" inputMode="numeric" value={ac.dni||""} onChange={e=>setAc({...ac,dni:e.target.value})}/>
+              <input style={inp} placeholder="Domicilio (opcional)" value={ac.domicilio||""} onChange={e=>setAc({...ac,domicilio:e.target.value})}/>
               <input style={inp} placeholder="Ciudad, provincia" value={ac.ciudad||""} onChange={e=>setAc({...ac,ciudad:e.target.value})}/>
               <button onClick={guardarAc} disabled={!acOk} style={{width:"100%",background:acOk?CELESTE:t.border,color:"#0B1F2E",border:"none",borderRadius:10,padding:"10px",fontWeight:800,fontSize:13,cursor:"pointer"}}>Guardar mis datos</button>
             </div>
           ):(
-            <div style={{fontSize:12,color:t.sub,marginTop:4}}>{ac.nombre} · DNI {ac.dni} · {ac.domicilio}, {ac.ciudad}</div>
+            <div style={{fontSize:12,color:t.sub,marginTop:4}}>{[ac.nombre,ac.dni&&`DNI ${ac.dni}`,ac.domicilio,ac.ciudad].filter(Boolean).join(" · ")}</div>
           )}
         </div>
 

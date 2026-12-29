@@ -4254,6 +4254,60 @@ const FichaCobro=({c,clients,onClose,onCobrar,onReprogramar,onNotas,onFicha,t})=
   );
 };
 
+// ── PALETAS DE COLORES ──────────────────────────────────────────────────────
+const PALETAS=[
+  {id:"celeste",name:"Celeste AR",dark:{},light:{}},
+  {id:"esmeralda",name:"Esmeralda",
+    dark:{bg:"#0A1F1A",card:"#123329",sidebar:"#071612",sidebarText:"#9DBFB2",text:"#E9F7F1",sub:"#9DBFB2",border:"#1B4A3A",accent:"#34D399",onAccent:"#062A1E",input:"#0E2A22",inputBorder:"#25584A"},
+    light:{bg:"#EDF7F2",sidebar:"#0A1F1A",sidebarText:"#9DBFB2",text:"#0A1F1A",sub:"#58716A",border:"#D5E8DF",accent:"#059669",onAccent:"#ffffff",inputBorder:"#BCD8CB"}},
+  {id:"violeta",name:"Violeta",
+    dark:{bg:"#17122B",card:"#251C46",sidebar:"#100C20",sidebarText:"#B2A9D6",text:"#F1EEFC",sub:"#B2A9D6",border:"#3A2E6B",accent:"#A78BFA",onAccent:"#1B1238",input:"#1E1738",inputBorder:"#473A80"},
+    light:{bg:"#F3F0FB",sidebar:"#17122B",sidebarText:"#B2A9D6",text:"#17122B",sub:"#6A6485",border:"#E2DCF3",accent:"#7C3AED",onAccent:"#ffffff",inputBorder:"#D0C7EC"}},
+  {id:"dorado",name:"Dorado",
+    dark:{bg:"#1F1708",card:"#33260E",sidebar:"#161006",sidebarText:"#C9B88F",text:"#FBF3E0",sub:"#C9B88F",border:"#4D3B14",accent:"#F6B40E",onAccent:"#231800",input:"#2A1F0B",inputBorder:"#5C4818"},
+    light:{bg:"#FBF5E6",sidebar:"#1F1708",sidebarText:"#C9B88F",text:"#1F1708",sub:"#7A6A45",border:"#EFE2BF",accent:"#B7791F",onAccent:"#ffffff",inputBorder:"#E3D1A0"}},
+  {id:"rosa",name:"Rosa",
+    dark:{bg:"#2A0F1C",card:"#421A2D",sidebar:"#1E0A14",sidebarText:"#D9AEC1",text:"#FDEEF4",sub:"#D9AEC1",border:"#62293F",accent:"#F472B6",onAccent:"#2E0A1B",input:"#36132A",inputBorder:"#7A3350"},
+    light:{bg:"#FDF0F5",sidebar:"#2A0F1C",sidebarText:"#D9AEC1",text:"#2A0F1C",sub:"#86596B",border:"#F3D6E2",accent:"#DB2777",onAccent:"#ffffff",inputBorder:"#EBC2D4"}},
+  {id:"grafito",name:"Grafito",
+    dark:{bg:"#121212",card:"#1E1E1E",sidebar:"#0B0B0B",sidebarText:"#A3A3A3",text:"#F2F2F2",sub:"#A3A3A3",border:"#333333",accent:"#D4D4D4",onAccent:"#121212",input:"#181818",inputBorder:"#3D3D3D"},
+    light:{bg:"#F2F2F2",sidebar:"#121212",sidebarText:"#A3A3A3",text:"#171717",sub:"#6B6B6B",border:"#E0E0E0",accent:"#404040",onAccent:"#ffffff",inputBorder:"#CFCFCF"}},
+];
+const colorLum=(hex)=>{const h=(hex||"#000000").replace("#","");const n=parseInt(h.length===3?h.split("").map(c=>c+c).join(""):h,16)||0;const r=(n>>16)&255,g=(n>>8)&255,b=n&255;return (0.299*r+0.587*g+0.114*b)/255;};
+const armarTema=(dark,paletaId,acento)=>{
+  const base=dark?DARK:LIGHT;
+  const p=PALETAS.find(x=>x.id===paletaId)||PALETAS[0];
+  let th={...base,...(dark?p.dark:p.light)};
+  if(acento&&/^#[0-9a-fA-F]{6}$/.test(acento))th={...th,accent:acento,onAccent:colorLum(acento)>0.55?"#0B1F2E":"#ffffff"};
+  return th;
+};
+const PanelColores=({dark,setDark,paletaId,setPaletaId,acento,setAcento,t})=>(
+  <div>
+    <div style={{fontSize:11,fontWeight:800,color:t.sub,textTransform:"uppercase",letterSpacing:"0.08em",margin:"0 4px 8px"}}>Modo</div>
+    <div style={{display:"flex",gap:8,marginBottom:16}}>
+      {[{v:true,l:"🌙 Oscuro"},{v:false,l:"☀️ Claro"}].map(o=>(
+        <button key={String(o.v)} onClick={()=>setDark(o.v)} style={{flex:1,padding:"12px",borderRadius:14,border:dark===o.v?`2px solid ${t.accent}`:`1px solid ${t.border}`,background:dark===o.v?t.accent+"22":t.bg,color:t.text,fontWeight:800,fontSize:14,cursor:"pointer"}}>{o.l}</button>
+      ))}
+    </div>
+    <div style={{fontSize:11,fontWeight:800,color:t.sub,textTransform:"uppercase",letterSpacing:"0.08em",margin:"0 4px 8px"}}>Paleta</div>
+    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:16}}>
+      {PALETAS.map(p=>{const c=armarTema(dark,p.id,"");const on=paletaId===p.id&&!acento;return(
+        <button key={p.id} onClick={()=>{setPaletaId(p.id);setAcento("");}} style={{background:c.bg,border:on?`2px solid ${c.accent}`:`1px solid ${t.border}`,borderRadius:16,padding:"10px 12px",cursor:"pointer",textAlign:"left"}}>
+          <div style={{display:"flex",gap:5,marginBottom:8}}>
+            <span style={{width:22,height:22,borderRadius:"50%",background:c.accent}}/><span style={{width:22,height:22,borderRadius:"50%",background:c.card,border:`1px solid ${c.border}`}}/><span style={{width:22,height:22,borderRadius:"50%",background:c.sidebar,border:`1px solid ${c.border}`}}/>
+          </div>
+          <div style={{fontSize:13,fontWeight:800,color:c.text}}>{p.name}{on?" ✓":""}</div>
+        </button>);})}
+    </div>
+    <div style={{fontSize:11,fontWeight:800,color:t.sub,textTransform:"uppercase",letterSpacing:"0.08em",margin:"0 4px 8px"}}>Color propio</div>
+    <div style={{display:"flex",alignItems:"center",gap:10,background:t.bg,borderRadius:16,padding:"10px 12px"}}>
+      <input type="color" value={acento||t.accent} onChange={e=>setAcento(e.target.value)} aria-label="Elegir color" style={{width:48,height:40,border:"none",background:"none",padding:0,cursor:"pointer"}}/>
+      <div style={{flex:1,fontSize:12,color:t.sub,lineHeight:1.4}}>Elegí cualquier color para los botones y detalles.</div>
+      {acento&&<button onClick={()=>setAcento("")} style={{background:"none",border:`1px solid ${t.border}`,color:t.text,borderRadius:10,padding:"8px 10px",fontSize:12,fontWeight:700,cursor:"pointer"}}>Quitar</button>}
+    </div>
+  </div>
+);
+
 const PanelSeguimiento=({creditos,productos,clients,setCreditos,setProductos,t})=>{
   const [filtro,setFiltro]=useState("todos");
   const [busq,setBusq]=useState("");
@@ -4890,7 +4944,12 @@ const TarjetaCobro=({c,colorBorde,clients,t,onCobrar,onNotas,onReprogramar,onAbr
 };
 
 export default function App(){
-  const [dark,setDark]=useState(true);
+  const [dark,setDark]=useState(()=>{try{return localStorage.getItem("cc_dark")!=="0";}catch{return true;}});
+  const [paletaId,setPaletaId]=useState(()=>{try{return localStorage.getItem("cc_paleta")||"celeste";}catch{return "celeste";}});
+  const [acento,setAcento]=useState(()=>{try{return localStorage.getItem("cc_acento")||"";}catch{return "";}});
+  const [colorModal,setColorModal]=useState(false);
+  const [restablecerItem,setRestablecerItem]=useState(null);
+  useEffect(()=>{try{localStorage.setItem("cc_dark",dark?"1":"0");localStorage.setItem("cc_paleta",paletaId);localStorage.setItem("cc_acento",acento||"");}catch(e){}},[dark,paletaId,acento]);
   const [screen,setScreen]=useState("dashboard");
   const [fabOpen,setFabOpen]=useState(false);
   const [fabModo,setFabModo]=useState("menu");
@@ -4926,7 +4985,7 @@ export default function App(){
     const esCelular=/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
     return esCelular||window.innerWidth<768;
   });
-  const t=dark?DARK:LIGHT;
+  const t=armarTema(dark,paletaId,acento);
 
   // Mostrar bienvenida al loguearse en móvil
   useEffect(()=>{
@@ -5267,6 +5326,32 @@ export default function App(){
       else setCreditos(cs=>cs.map(x=>x.id===c.id?{...x,cuotasPagadas:pagadas,saldoCobrado:totalCobrado,saldoPendiente:pendiente,proximoPago:proxPend?.fechaVenc||"",estado:nuevoEstado,detalleCuotas:det}:x));
     };
 
+    const restablecerCobro=async(x)=>{
+      const o=x.o;
+      const det=[...(o.detalleCuotas||[])];
+      det[x.idx]={...det[x.idx],montoPagado:0,estado:"Pendiente",fechaPago:null};
+      const totalCobrado=det.reduce((a,d)=>a+(d.montoPagado||0),0);
+      const pendiente=det.reduce((sp,dp)=>sp+Math.max(0,(dp.valorCuotaEditado||o.valorCuota)-(dp.montoPagado||0)),0);
+      const pagadas=det.filter(d=>d.estado==="Pagada").length;
+      const proxPend=det.find(d=>d.estado!=="Pagada");
+      const nuevoEstado=o.estado==="Finalizado"?"Al día":o.estado;
+      const hoyTxt=new Date().toLocaleDateString("es-AR");
+      let hist=o.historial||[];
+      if(x._tipo!=="producto"){
+        const k=[...hist].map((h,i)=>({h,i})).reverse().find(({h})=>(h.tipo==="pago_completo"||h.tipo==="pago_cuota")&&h.cuota===x.idx+1&&h.fecha===hoyTxt);
+        if(k)hist=hist.filter((_,i)=>i!==k.i);
+      }
+      const tabla=x._tipo==="producto"?"productos":"creditos";
+      const updateData={cuotas_pagadas:pagadas,saldo_cobrado:totalCobrado,saldo_pendiente:pendiente,proximo_pago:proxPend?.fechaVenc||"",estado:nuevoEstado,detalle_cuotas:det};
+      if(x._tipo!=="producto")updateData.historial=hist;
+      if(navigator.onLine){await sb.from(tabla).update(updateData).eq("id",o.id);}
+      else{await agregarACola({tipo:`update_${tabla.slice(0,-1)}`,id_registro:o.id,datos:updateData});setColaPendiente(p=>p+1);}
+      const patch={cuotasPagadas:pagadas,saldoCobrado:totalCobrado,saldoPendiente:pendiente,proximoPago:proxPend?.fechaVenc||"",estado:nuevoEstado,detalleCuotas:det};
+      if(x._tipo==="producto")setProductos(ps=>ps.map(p=>p.id===o.id?{...p,...patch}:p));
+      else setCreditos(cs=>cs.map(c=>c.id===o.id?{...c,...patch,historial:hist}:c));
+      setRestablecerItem(null);
+    };
+
     return(
       <div style={{display:"flex",flexDirection:"column",minHeight:"100vh",fontFamily:"'Manrope','Segoe UI',system-ui,sans-serif",background:t.bg,color:t.text}}>
 
@@ -5311,19 +5396,22 @@ export default function App(){
               {name:"Hoy",value:cobrosHoy.length,monto:totalHoy,color:"#10b981",id:"hoy"},
               {name:"Próximos",value:cobrosMañana.length,monto:totalProximosMonto,color:CELESTE,id:"proximos"},
             ].filter(d=>d.value>0);
+            const cobradosHoy=[];
+            const hoyTs=hoyMob.getTime();
+            creditos.forEach(o=>(o.detalleCuotas||[]).forEach((d,i)=>{if((d.montoPagado||0)>0&&d.fechaPago){const fp=parseFechaFlex(d.fechaPago);if(fp&&fp.getTime()===hoyTs)cobradosHoy.push({_tipo:"credito",o,idx:i,d});}}));
+            productos.forEach(o=>(o.detalleCuotas||[]).forEach((d,i)=>{if((d.montoPagado||0)>0&&d.fechaPago){const fp=parseFechaFlex(d.fechaPago);if(fp&&fp.getTime()===hoyTs)cobradosHoy.push({_tipo:"producto",o,idx:i,d});}}));
             const filtroInfo={
               todos:{label:"Todos",color:t.accent,count:totalTodos,monto:totalVencidosMonto+totalHoy+totalProximosMonto},
               vencidos:{label:"Vencidos",color:"#ef4444",count:cobrosVencidos.length,monto:totalVencidosMonto},
               hoy:{label:"Vencen hoy",color:"#10b981",count:cobrosHoy.length,monto:totalHoy},
               proximos:{label:"Próximos 1-3 días",color:CELESTE,count:cobrosMañana.length,monto:totalProximosMonto},
+              cobrados:{label:"Cobrados",color:"#10b981",count:cobradosHoy.length,monto:cobradosHoy.reduce((a,x)=>a+(x.d.montoPagado||0),0)},
             }[filtroCobros];
             const qn=normTxt(busqCobros).trim();
             const filt=(arr)=>qn?arr.filter(c=>normTxt(`${c.clienteNombre||""} ${c._etiqueta||""}`).includes(qn)):arr;
             const vF=filt(cobrosVencidos),hF=filt(cobrosHoy),pF=filt(cobrosMañana);
-            let cobradoHoy=0;
-            [...creditos,...productos].forEach(o=>(o.detalleCuotas||[]).forEach(d=>{
-              if((d.montoPagado||0)>0&&d.fechaPago){const fp=parseFechaFlex(d.fechaPago);if(fp&&fp.getTime()===hoyMob.getTime())cobradoHoy+=d.montoPagado||0;}
-            }));
+            const cobradosF=qn?cobradosHoy.filter(x=>normTxt(`${x.o.clienteNombre||""} ${x.o.producto||""}`).includes(qn)):cobradosHoy;
+            const cobradoHoy=cobradosHoy.reduce((a,x)=>a+(x.d.montoPagado||0),0);
             const faltaCobrar=totalVencidosMonto+totalHoy+totalProximosMonto;
             const pctHoy=(cobradoHoy+faltaCobrar)>0?Math.round(cobradoHoy/(cobradoHoy+faltaCobrar)*100):0;
             return(
@@ -5353,13 +5441,14 @@ export default function App(){
                   </div>
                 </div>
               )}
-              {cobrosDia.length>0&&(
+              {(cobrosDia.length>0||cobradosHoy.length>0)&&(
                 <div style={{display:"flex",gap:6,marginBottom:16,overflowX:"auto",scrollbarWidth:"none"}}>
                   {[
                     {id:"todos",label:"Todos",count:vF.length+hF.length+pF.length,color:t.accent},
                     {id:"vencidos",label:"Vencidos",count:vF.length,color:"#ef4444"},
                     {id:"hoy",label:"Hoy",count:hF.length,color:"#10b981"},
                     {id:"proximos",label:"Próx.",count:pF.length,color:CELESTE},
+                    {id:"cobrados",label:"Cobrados",count:cobradosHoy.length,color:"#10b981"},
                   ].map(f=>{const on=filtroCobros===f.id;return(
                     <button key={f.id} onClick={()=>setFiltroCobros(f.id==="todos"?"todos":(filtroCobros===f.id?"todos":f.id))}
                       style={{flexShrink:0,padding:"8px 14px",borderRadius:20,border:on?"none":`1px solid ${t.border}`,background:on?f.color:t.card,color:on?(f.id==="todos"?t.onAccent:"#fff"):(f.count>0?f.color:t.sub),fontWeight:800,fontSize:13,cursor:"pointer",opacity:f.count===0&&!on?0.55:1}}>
@@ -5373,6 +5462,32 @@ export default function App(){
                   <div style={{fontSize:48,marginBottom:12}}>🎉</div>
                   <div style={{fontSize:16,fontWeight:700,color:t.text}}>Sin cobros pendientes hoy</div>
                   <div style={{fontSize:13,marginTop:6}}>Todos al día por los próximos 3 días</div>
+                </div>
+              )}
+
+              {filtroCobros==="cobrados"&&cobradosF.length>0&&(
+                <div style={{marginBottom:18}}>
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6}}>
+                    <span style={{fontSize:11,fontWeight:700,color:"#10b981",textTransform:"uppercase",letterSpacing:"0.05em"}}>● COBRADOS HOY — {cobradosF.length}</span>
+                    <b style={{color:"#10b981",fontSize:15}}>{fmt(cobradosF.reduce((a,x)=>a+(x.d.montoPagado||0),0))}</b>
+                  </div>
+                  {cobradosF.map(x=>(
+                    <div key={`${x._tipo}-${x.o.id}-${x.idx}`} style={{background:t.card,border:"2px solid #10b981",borderRadius:20,padding:"12px 14px",marginBottom:10}}>
+                      <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+                        <span style={{fontWeight:800,color:t.text,fontSize:14,flex:1}}>{x.o.clienteNombre}</span>
+                        {x._tipo==="producto"
+                          ?<span style={{fontSize:10,background:"#8b5cf6",color:"#fff",borderRadius:20,padding:"2px 8px",fontWeight:700}}>🛒 {x.o.producto}</span>
+                          :<span style={{fontSize:10,background:CELESTE,color:"#0B1F2E",borderRadius:20,padding:"2px 8px",fontWeight:700}}>💳 Crédito</span>}
+                      </div>
+                      <div style={{display:"flex",alignItems:"center",gap:10,marginTop:6,flexWrap:"wrap"}}>
+                        <span style={{fontSize:17,fontWeight:900,color:"#10b981"}}>{fmt(x.d.montoPagado)}</span>
+                        <span style={{fontSize:11,color:t.sub}}>Cuota {x.d.num||x.idx+1} de {x.o.cuotas}{x.d.estado==="Parcial"?" · pago parcial":""} · pagó hoy</span>
+                      </div>
+                      <div style={{display:"flex",justifyContent:"flex-end",marginTop:8}}>
+                        <button onClick={()=>setRestablecerItem(x)} style={{background:"none",border:"1px solid #f59e0b",color:"#f59e0b",borderRadius:10,padding:"8px 14px",fontWeight:800,fontSize:12,cursor:"pointer"}}>↩ Restablecer</button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
 
@@ -5475,7 +5590,7 @@ export default function App(){
         {fabOpen&&(
           <>
             <div onClick={()=>setFabOpen(false)} style={{position:"fixed",inset:0,zIndex:290,background:"rgba(4,12,20,0.55)",backdropFilter:"blur(3px)"}}/>
-            <div style={{position:"fixed",left:14,right:14,bottom:92,zIndex:300,background:t.card,borderRadius:28,padding:"16px 14px",border:`1px solid ${t.border}`,boxShadow:"0 18px 44px rgba(0,0,0,0.45)",maxHeight:"68vh",overflowY:"auto",animation:"fadeSlideUp 0.18s ease both"}}>
+            <div style={{position:"fixed",left:14,right:14,bottom:92,zIndex:300,background:t.card,borderRadius:28,padding:"16px 14px",border:`1px solid ${t.border}`,boxShadow:"0 18px 44px rgba(0,0,0,0.45)",maxHeight:"72vh",overflowY:"auto",animation:"fadeSlideUp 0.18s ease both"}}>
               {fabModo==="nuevo"?(
                 <>
                   <BuscadorUniversal clients={clients} creditos={creditos} productos={productos} ventasContado={ventasContado} onAbrir={(id)=>{setFichaId(id);setFabOpen(false);}} t={t}/>
@@ -5494,6 +5609,18 @@ export default function App(){
                       </button>
                     ))}
                   </div>
+                  <button onClick={()=>setFabModo("colores")} style={{width:"100%",marginTop:12,background:t.bg,border:"none",borderRadius:18,padding:"13px 14px",cursor:"pointer",display:"flex",alignItems:"center",gap:12,color:t.text,fontWeight:700,fontSize:14,textAlign:"left"}}>
+                    <span style={{display:"flex",gap:4}}><span style={{width:16,height:16,borderRadius:"50%",background:t.accent}}/><span style={{width:16,height:16,borderRadius:"50%",background:t.card,border:`1px solid ${t.border}`}}/></span>
+                    <span style={{flex:1}}>Colores y modo oscuro</span><span style={{color:t.sub}}>›</span>
+                  </button>
+                </>
+              ):fabModo==="colores"?(
+                <>
+                  <div style={{display:"flex",alignItems:"center",gap:8,margin:"0 4px 12px"}}>
+                    <button onClick={()=>setFabModo("nuevo")} aria-label="Volver" style={{background:t.bg,border:"none",color:t.text,borderRadius:10,width:34,height:34,fontSize:16,cursor:"pointer"}}>←</button>
+                    <div style={{fontSize:15,fontWeight:800,color:t.text}}>Colores</div>
+                  </div>
+                  <PanelColores dark={dark} setDark={setDark} paletaId={paletaId} setPaletaId={setPaletaId} acento={acento} setAcento={setAcento} t={t}/>
                 </>
               ):(
                 <>
@@ -5531,6 +5658,18 @@ export default function App(){
           </>
         )}
 
+        {restablecerItem&&(
+          <div onClick={()=>setRestablecerItem(null)} style={{position:"fixed",inset:0,zIndex:450,background:"rgba(4,12,20,0.6)",display:"flex",alignItems:"center",justifyContent:"center",padding:20}}>
+            <div onClick={e=>e.stopPropagation()} style={{background:t.card,borderRadius:22,border:`1px solid ${t.border}`,padding:18,width:"100%",maxWidth:380}}>
+              <div style={{fontSize:16,fontWeight:800,color:t.text}}>¿Restablecer esta cuota?</div>
+              <div style={{fontSize:13,color:t.sub,margin:"8px 0 14px",lineHeight:1.5}}>La cuota {restablecerItem.d.num||restablecerItem.idx+1} de {restablecerItem.o.clienteNombre} ({fmt(restablecerItem.d.montoPagado)}) vuelve a quedar pendiente, como si no se hubiera cobrado. El arco del día se actualiza.</div>
+              <div style={{display:"flex",gap:8}}>
+                <button onClick={()=>setRestablecerItem(null)} style={{flex:1,background:t.bg,color:t.text,border:"none",borderRadius:12,padding:"12px",fontWeight:700,fontSize:14,cursor:"pointer"}}>Cancelar</button>
+                <button onClick={()=>restablecerCobro(restablecerItem)} style={{flex:1,background:"#f59e0b",color:"#0B1F2E",border:"none",borderRadius:12,padding:"12px",fontWeight:800,fontSize:14,cursor:"pointer"}}>Sí, restablecer</button>
+              </div>
+            </div>
+          </div>
+        )}
         <FichaCobro c={cobroAbierto?cobrosDia.find(x=>x._tipo===cobroAbierto.tipo&&x.id===cobroAbierto.id):null} clients={clients} onClose={()=>setCobroAbierto(null)}
           onCobrar={async(x)=>{await marcarCobradoMob(x);setCobroAbierto(null);}} onReprogramar={(x)=>{setCobroAbierto(null);setModifCobroMob(x);}}
           onNotas={(x)=>{setCobroAbierto(null);setNotasCobro(x);}} onFicha={(id)=>{setCobroAbierto(null);setFichaId(id);}} t={t}/>
@@ -5578,6 +5717,14 @@ export default function App(){
   // ── MODO ESCRITORIO ───────────────────────────────────────────────────────────
   return(
     <div style={{display:"flex",minHeight:"100vh",fontFamily:"'Manrope','Segoe UI',system-ui,sans-serif",background:t.bg,color:t.text}}>
+      {colorModal&&(
+        <div onClick={()=>setColorModal(false)} style={{position:"fixed",inset:0,zIndex:500,background:"rgba(4,12,20,0.6)",display:"flex",alignItems:"center",justifyContent:"center",padding:20}}>
+          <div onClick={e=>e.stopPropagation()} style={{background:t.card,borderRadius:24,border:`1px solid ${t.border}`,padding:"20px 22px",width:"100%",maxWidth:460,maxHeight:"88vh",overflowY:"auto"}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}><div style={{fontSize:17,fontWeight:800,color:t.text}}>🎨 Colores</div><button onClick={()=>setColorModal(false)} aria-label="Cerrar" style={{background:"none",border:"none",color:t.sub,fontSize:20,cursor:"pointer"}}>✕</button></div>
+            <PanelColores dark={dark} setDark={setDark} paletaId={paletaId} setPaletaId={setPaletaId} acento={acento} setAcento={setAcento} t={t}/>
+          </div>
+        </div>
+      )}
       <div style={{width:sideOpen?220:64,background:t.sidebar,display:"flex",flexDirection:"column",transition:"width 0.2s",flexShrink:0,position:"sticky",top:0,height:"100vh",overflow:"hidden"}}>
         <div style={{padding:"20px 16px",display:"flex",alignItems:"center",gap:10,borderBottom:"1px solid #ffffff10"}}>
           <div style={{width:34,height:34,borderRadius:10,background:t.accent,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Icon name="coin" size={17}/></div>
@@ -5602,6 +5749,7 @@ export default function App(){
         <div style={{padding:"12px 8px",borderTop:"1px solid #ffffff10"}}>
           <button onClick={()=>setMobile(true)} style={{width:"100%",display:"flex",alignItems:"center",gap:10,padding:"10px 12px",borderRadius:10,border:"none",cursor:"pointer",background:"transparent",color:t.sidebarText,fontSize:13,marginBottom:4}}><span style={{fontSize:16}}>📱</span>{sideOpen&&<span>Modo celular</span>}</button>
           <button onClick={()=>setDark(d=>!d)} style={{width:"100%",display:"flex",alignItems:"center",gap:10,padding:"10px 12px",borderRadius:10,border:"none",cursor:"pointer",background:"transparent",color:t.sidebarText,fontSize:13,marginBottom:4}}><Icon name={dark?"sun":"moon"} size={18}/>{sideOpen&&<span>{dark?"Modo claro":"Modo oscuro"}</span>}</button>
+          <button onClick={()=>setColorModal(true)} style={{width:"100%",display:"flex",alignItems:"center",gap:10,padding:"10px 12px",borderRadius:10,border:"none",cursor:"pointer",background:"transparent",color:t.sidebarText,fontSize:13,marginBottom:4}}><span style={{fontSize:16,width:18,textAlign:"center"}}>🎨</span>{sideOpen&&<span>Colores</span>}</button>
           <button onClick={()=>{setLoggedIn(false);setUsuarioActual(null);setAllClients([]);setAllCreditos([]);setAllProductos([]);}} style={{width:"100%",display:"flex",alignItems:"center",gap:10,padding:"10px 12px",borderRadius:10,border:"none",cursor:"pointer",background:"transparent",color:"#ef4444",fontSize:13}}><Icon name="logout" size={18}/>{sideOpen&&<span>Cerrar sesión</span>}</button>
         </div>
       </div>

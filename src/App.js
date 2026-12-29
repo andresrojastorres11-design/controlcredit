@@ -98,9 +98,17 @@ async function ccCompartir(btn){
   if(typeof html2pdf==="undefined"){alert("No se pudo cargar el generador de PDF. Revisá tu conexión e intentá de nuevo.");return;}
   btn.textContent="Generando…";btn.disabled=true;
   try{
-    var el=document.getElementById("cc-contenido");
-    var opt={margin:[8,8,8,8],filename:CC_NOMBRE+".pdf",image:{type:"jpeg",quality:0.95},html2canvas:{scale:2,useCORS:true,windowWidth:900},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"],avoid:["tr",".seccion"]}};
-    var blob=await html2pdf().set(opt).from(el).outputPdf("blob");
+    var orig=document.getElementById("cc-contenido");
+    window.scrollTo(0,0);
+    var holder=document.createElement("div");
+    holder.style.cssText="position:absolute;left:-12000px;top:0;width:740px;background:#fff";
+    var el=orig.cloneNode(true);
+    el.removeAttribute("id");
+    el.style.cssText="width:740px;max-width:740px;margin:0;padding:0;background:#fff;font-family:Arial,sans-serif;font-size:12px;color:#1a1a2e";
+    holder.appendChild(el);document.body.appendChild(holder);
+    var opt={margin:[8,8,8,8],filename:CC_NOMBRE+".pdf",image:{type:"jpeg",quality:0.95},html2canvas:{scale:2,useCORS:true,windowWidth:740,width:740,scrollX:0,scrollY:0,x:0,y:0},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"],avoid:["tr",".seccion"]}};
+    var blob;
+    try{blob=await html2pdf().set(opt).from(el).outputPdf("blob");}finally{holder.remove();}
     var file=new File([blob],CC_NOMBRE+".pdf",{type:"application/pdf"});
     if(navigator.canShare&&navigator.canShare({files:[file]})){
       await navigator.share({files:[file],title:CC_NOMBRE});
@@ -1663,7 +1671,8 @@ const ModalReprogramar=({item,onClose,setCreditos,setProductos,t})=>{
   );
 };
 
-const Dashboard=({clients,creditos,setCreditos,productos,setProductos,ventasContado=[],t})=>{
+const Dashboard=({clients,creditos,setCreditos,productos,setProductos,ventasContado=[],idsPT=null,nPT=0,deudaPT=0,onVerPT,onDerivar,onRestablecer,t})=>{
+  const [busqPagos,setBusqPagos]=useState("");
   const hoy=new Date();hoy.setHours(0,0,0,0);
   const [mesPDF,setMesPDF]=useState(hoy.getMonth()+1);
   const [anioPDF,setAnioPDF]=useState(hoy.getFullYear());
@@ -1808,15 +1817,27 @@ const Dashboard=({clients,creditos,setCreditos,productos,setProductos,ventasCont
   // Cada ítem aparece por separado (crédito y venta del mismo cliente no se pisan)
   const catPrioridad={moroso:3,vencido:2,aldia:1};
   const itemsPagos=itemsPagosRaw.sort((a,b)=>catPrioridad[b.cat]-catPrioridad[a.cat]);
-  const pagosAlDia=itemsPagos.filter(i=>i.cat==="aldia");
-  const pagosPorVencer=itemsPagos.filter(i=>i.cat==="vencido");
-  const pagosMorosos=itemsPagos.filter(i=>i.cat==="moroso");
+  const enPT=(i)=>!!(idsPT&&idsPT.has(i.clienteId));
+  const qPagos=normTxt(busqPagos).trim();
+  const okBusq=(i)=>!qPagos||normTxt(`${i.clienteNombre||""} ${i.producto||""}`).includes(qPagos);
+  const itemsVis=itemsPagos.filter(i=>!enPT(i));
+  const pagosAlDia=itemsVis.filter(i=>i.cat==="aldia"&&okBusq(i));
+  const pagosPorVencer=itemsVis.filter(i=>i.cat==="vencido"&&okBusq(i));
+  const pagosMorosos=itemsVis.filter(i=>i.cat==="moroso"&&okBusq(i));
+  const hoyTsD=new Date();hoyTsD.setHours(0,0,0,0);
+  const cobradosHoyD=[];
+  [["credito",creditos],["producto",productos]].forEach(([tp,arr])=>arr.forEach(o=>(o.detalleCuotas||[]).forEach((d,i)=>{if((d.montoPagado||0)>0&&d.fechaPago){const fp=parseFechaFlex(d.fechaPago);if(fp&&fp.getTime()===hoyTsD.getTime())cobradosHoyD.push({_tipo:tp,o,idx:i,d});}})));
+  const cobradosVis=cobradosHoyD.filter(x=>!qPagos||normTxt(`${x.o.clienteNombre||""} ${x.o.producto||""}`).includes(qPagos));
+  const montoCobradoD=cobradosHoyD.reduce((a,x)=>a+(x.d.montoPagado||0),0);
+  const faltaD=itemsVis.filter(i=>i.diffDias<=0).reduce((a,i)=>a+(i.proxCuota?.valorCuotaEditado||i.valorCuota||0),0);
+  const pctD=montoCobradoD+faltaD>0?Math.round(montoCobradoD/(montoCobradoD+faltaD)*100):0;
   const tabsConfig=[
     {id:"aldia",label:"Al día",count:pagosAlDia.length,color:"#10b981",bg:"#d1fae510",border:"#10b98130"},
     {id:"vencido",label:"Vencidos",count:pagosPorVencer.length,color:"#f59e0b",bg:"#fef3c710",border:"#f59e0b30"},
     {id:"moroso",label:"Morosos",count:pagosMorosos.length,color:"#ef4444",bg:"#fee2e210",border:"#ef444430"},
+    {id:"cobrados",label:"Cobrados hoy",count:cobradosHoyD.length,color:CELESTE,bg:"#0ea5e910",border:"#0ea5e930"},
   ];
-  const listaActiva=tabPagos==="aldia"?pagosAlDia:tabPagos==="vencido"?pagosPorVencer:pagosMorosos;
+  const listaActiva=tabPagos==="aldia"?pagosAlDia:tabPagos==="vencido"?pagosPorVencer:tabPagos==="cobrados"?[]:pagosMorosos;
   const tabActiva=tabsConfig.find(tab=>tab.id===tabPagos)||tabsConfig[0];
 
   return(
@@ -2230,6 +2251,20 @@ const Dashboard=({clients,creditos,setCreditos,productos,setProductos,ventasCont
                 )}
               </div>
             </div>
+            {nPT>0&&(
+              <button onClick={()=>onVerPT&&onVerPT()} style={{width:"100%",display:"flex",alignItems:"center",gap:10,background:"#f59e0b1f",border:"1px solid #f59e0b66",borderRadius:12,padding:"9px 14px",marginBottom:12,cursor:"pointer",textAlign:"left",color:t.text}}>
+                <span style={{fontSize:16}}>🚩</span>
+                <span style={{flex:1,fontSize:13}}><b>{nPT} cliente{nPT!==1?"s":""} en Por trabajar</b> <span style={{color:t.sub,fontSize:12}}>· {fmt(deudaPT)} vencidos · clic para verlos</span></span>
+                <span style={{color:t.sub}}>›</span>
+              </button>
+            )}
+            <div style={{display:"flex",gap:14,alignItems:"center",flexWrap:"wrap",marginBottom:12}}>
+              <div style={{flex:"1 1 260px",minWidth:220}}>
+                <div style={{display:"flex",justifyContent:"space-between",fontSize:12,color:t.sub,marginBottom:4}}><span>Cobrado hoy <b style={{color:"#10b981",fontSize:15}}>{fmt(montoCobradoD)}</b></span><span>{pctD}% · falta {fmt(faltaD)}</span></div>
+                <div style={{height:8,background:t.bg,borderRadius:8,overflow:"hidden"}}><div style={{width:`${pctD}%`,height:"100%",background:"#10b981",borderRadius:8}}/></div>
+              </div>
+              <input value={busqPagos} onChange={e=>setBusqPagos(e.target.value)} placeholder="🔎 Buscar cliente" style={{flex:"0 1 220px",padding:"8px 12px",borderRadius:10,border:`1px solid ${t.border}`,background:t.input,color:t.text,fontSize:13,outline:"none"}}/>
+            </div>
             <div style={{display:"flex",gap:0,borderBottom:`1px solid ${t.border}`}}>
               {tabsConfig.map(tab=>(
                 <button key={tab.id} onClick={()=>setTabPagos(tab.id)}
@@ -2241,7 +2276,24 @@ const Dashboard=({clients,creditos,setCreditos,productos,setProductos,ventasCont
             </div>
           </div>
           <div style={{padding:"16px 22px",maxHeight:400,overflowY:"auto"}}>
-            {listaActiva.length===0?(
+            {tabPagos==="cobrados"?(
+              cobradosVis.length===0?(
+                <div style={{textAlign:"center",padding:"28px 0",color:t.sub,fontSize:13}}>Todavía no se cobró nada hoy</div>
+              ):(
+                <div style={{display:"grid",gap:8}}>
+                  {cobradosVis.map(x=>(
+                    <div key={`${x._tipo}-${x.o.id}-${x.idx}`} style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap",padding:"12px 16px",borderRadius:10,border:"1px solid #10b98130",background:"#d1fae510"}}>
+                      <div style={{flex:1,minWidth:160}}>
+                        <div style={{fontWeight:700,color:t.text,fontSize:14}}>{x.o.clienteNombre} <span style={{fontSize:10,background:x._tipo==="producto"?"#8b5cf6":CELESTE,color:x._tipo==="producto"?"#fff":"#0B1F2E",borderRadius:20,padding:"1px 7px",fontWeight:700}}>{x._tipo==="producto"?`🛒 ${x.o.producto||"Venta"}`:"💳 Crédito"}</span></div>
+                        <div style={{fontSize:11,color:t.sub,marginTop:2}}>Cuota {x.d.num||x.idx+1} de {x.o.cuotas}{x.d.estado==="Parcial"?" · pago parcial":""} · pagó hoy</div>
+                      </div>
+                      <span style={{fontSize:16,fontWeight:900,color:"#10b981"}}>{fmt(x.d.montoPagado)}</span>
+                      <button onClick={()=>{if(window.confirm(`¿Restablecer la cuota ${x.d.num||x.idx+1} de ${x.o.clienteNombre}? Vuelve a Pendiente.`)&&onRestablecer)onRestablecer(x);}} style={{background:"none",border:"1px solid #f59e0b",color:"#f59e0b",borderRadius:8,padding:"6px 12px",fontWeight:700,fontSize:12,cursor:"pointer"}}>↩ Restablecer</button>
+                    </div>
+                  ))}
+                </div>
+              )
+            ):listaActiva.length===0?(
               <div style={{textAlign:"center",padding:"28px 0",color:t.sub}}>
                 <div style={{fontSize:32,marginBottom:8}}>{tabPagos==="aldia"?"✅":tabPagos==="vencido"?"⏰":"🎉"}</div>
                 <div style={{fontSize:13,fontWeight:600,color:t.text}}>
@@ -2313,6 +2365,7 @@ const Dashboard=({clients,creditos,setCreditos,productos,setProductos,ventasCont
                             style={{background:(c.proxCuota?.reprogramada||c.proxCuota?.notaCobro)?CELESTE:"none",color:(c.proxCuota?.reprogramada||c.proxCuota?.notaCobro)?"#fff":t.sub,border:`1px solid ${(c.proxCuota?.reprogramada||c.proxCuota?.notaCobro)?CELESTE:t.border}`,borderRadius:6,padding:"4px 8px",fontSize:12,fontWeight:700,cursor:"pointer",minHeight:0}}>
                             📅
                           </button>
+                          {onDerivar&&<button title="Pasar a Por trabajar" onClick={e=>{e.stopPropagation();onDerivar(c.clienteId);}} style={{background:"none",color:"#f59e0b",border:"1px solid #f59e0b",borderRadius:6,padding:"4px 8px",fontSize:11,fontWeight:700,cursor:"pointer"}}>🚩</button>}
                           {clienteInfo?.tel&&(
                             <button onClick={e=>abrirMensaje(c,clienteInfo,e)}
                               style={{display:"flex",alignItems:"center",gap:4,background:"#25D366",color:"#fff",borderRadius:6,padding:"4px 8px",fontSize:11,fontWeight:700,border:"none",cursor:"pointer",minHeight:0}}>
@@ -2959,6 +3012,292 @@ const ModalNotas=({open,onClose,item,tabla,onSaved,t})=>{
   );
 };
 
+// ── DOCUMENTOS CON FIRMA ELECTRÓNICA (pagaré / contrato de mutuo) ────────────
+const esc=(v)=>String(v==null?"":v).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const numALetras=(num)=>{
+  const n=Math.floor(Math.abs(num||0));
+  if(n===0)return "cero";
+  const U=["","uno","dos","tres","cuatro","cinco","seis","siete","ocho","nueve","diez","once","doce","trece","catorce","quince","dieciséis","diecisiete","dieciocho","diecinueve","veinte","veintiuno","veintidós","veintitrés","veinticuatro","veinticinco","veintiséis","veintisiete","veintiocho","veintinueve"];
+  const D=["","","","treinta","cuarenta","cincuenta","sesenta","setenta","ochenta","noventa"];
+  const C=["","ciento","doscientos","trescientos","cuatrocientos","quinientos","seiscientos","setecientos","ochocientos","novecientos"];
+  const menos1000=(x)=>{
+    if(x===0)return "";
+    if(x===100)return "cien";
+    let r="";
+    const c=Math.floor(x/100),resto=x%100;
+    if(c)r+=C[c]+(resto?" ":"");
+    if(resto<30)r+=U[resto];
+    else{const d=Math.floor(resto/10),u=resto%10;r+=D[d]+(u?" y "+U[u]:"");}
+    return r;
+  };
+  const miles=(x)=>{
+    if(x<1000)return menos1000(x);
+    const m=Math.floor(x/1000),r=x%1000;
+    return (m===1?"mil":menos1000(m).replace(/uno$/,"un")+" mil")+(r?" "+menos1000(r):"");
+  };
+  if(n<1000000)return miles(n);
+  const mm=Math.floor(n/1000000),r=n%1000000;
+  return (mm===1?"un millón":miles(mm).replace(/uno$/,"un")+" millones")+(r?" "+miles(r):"");
+};
+const fechaLarga=(d)=>d.toLocaleDateString("es-AR",{day:"numeric",month:"long",year:"numeric"});
+const leerAcreedor=()=>{try{return JSON.parse(localStorage.getItem("cc_acreedor")||"{}");}catch{return {};}};
+const armarDocumento=(tipo,c,cli,ac)=>{
+  const det=c.detalleCuotas||[];
+  const ven=det.map(d=>d.fechaVenc).filter(Boolean).sort();
+  const primera=ven[0]?fmtFecha(ven[0]):"—";
+  const ultima=ven.length?fmtFecha(ven[ven.length-1]):"—";
+  const total=c.totalCobrar||Math.round((c.valorCuota||0)*(c.cuotas||1));
+  const hoy=fechaLarga(new Date());
+  const ciudad=esc(ac.ciudad||"");
+  const acre=`${esc(ac.nombre||"__________")}, DNI ${esc(ac.dni||"__________")}, con domicilio en ${esc(ac.domicilio||"__________")}`;
+  const deudor=`${esc(c.clienteNombre)}${cli?.dni?`, DNI ${esc(cli.dni)}`:""}`;
+  const frec=String(c.frecuencia||"mensual").toLowerCase();
+  const plan=`${c.cuotas} cuota${c.cuotas!==1?"s":""} ${frec}${c.cuotas!==1?"es":""} de $ ${fmt(c.valorCuota).replace(/^\$\s?/,"")}, venciendo la primera el ${primera} y la última el ${ultima}`;
+  const p="margin:0 0 10px;text-align:justify;line-height:1.6";
+  if(tipo==="pagare"){
+    return{titulo:"Pagaré",html:`<div style="font-family:Arial,sans-serif;font-size:13px;color:#1a1a2e;padding:6px 2px">
+<div style="text-align:center;font-size:20px;font-weight:700;letter-spacing:2px;margin-bottom:4px">PAGARÉ</div>
+<div style="text-align:center;font-size:16px;font-weight:700;margin-bottom:16px">Por $ ${fmt(total).replace(/^\$\s?/,"")}</div>
+<p style="${p}">En ${ciudad||"__________"}, a ${hoy}.</p>
+<p style="${p}">Debo y pagaré <b>sin protesto</b> (art. 50 del Decreto-Ley 5965/63) a ${acre}, o a su orden, la suma de <b>PESOS ${esc(numALetras(total).toUpperCase())} ($ ${fmt(total).replace(/^\$\s?/,"")})</b>, pagadera en ${plan}.</p>
+<p style="${p}">Valor recibido en efectivo a mi entera satisfacción. El pago deberá efectuarse en el domicilio del acreedor o donde éste indique. La mora se producirá de pleno derecho por el solo vencimiento de los plazos, sin necesidad de interpelación alguna.</p>
+<p style="${p}">Para todos los efectos legales de este pagaré me someto a los tribunales ordinarios de ${ciudad||"la ciudad del acreedor"}.</p>
+<p style="${p}">Deudor: <b>${deudor}</b></p>
+</div>`};
+  }
+  return{titulo:"Contrato de mutuo",html:`<div style="font-family:Arial,sans-serif;font-size:13px;color:#1a1a2e;padding:6px 2px">
+<div style="text-align:center;font-size:20px;font-weight:700;letter-spacing:1px;margin-bottom:16px">CONTRATO DE MUTUO</div>
+<p style="${p}">En ${ciudad||"__________"}, a ${hoy}, entre ${acre} (en adelante, el <b>ACREEDOR</b>) y ${deudor} (en adelante, el <b>DEUDOR</b>), se celebra el presente contrato de mutuo, sujeto a las siguientes cláusulas:</p>
+<p style="${p}"><b>PRIMERA – Objeto.</b> El ACREEDOR entrega en este acto al DEUDOR, en calidad de mutuo, la suma de <b>PESOS ${esc(numALetras(c.monto).toUpperCase())} ($ ${fmt(c.monto).replace(/^\$\s?/,"")})</b>, que el DEUDOR declara recibir en efectivo a su entera satisfacción, sirviendo la firma del presente de formal recibo.</p>
+<p style="${p}"><b>SEGUNDA – Devolución.</b> El DEUDOR se obliga a devolver el capital con más los intereses y gastos convenidos, lo que totaliza <b>PESOS ${esc(numALetras(total).toUpperCase())} ($ ${fmt(total).replace(/^\$\s?/,"")})</b>, en ${plan}.</p>
+<p style="${p}"><b>TERCERA – Mora.</b> La mora se producirá de pleno derecho por el solo vencimiento de cualquiera de los plazos pactados, sin necesidad de interpelación judicial o extrajudicial. Producida la mora, el ACREEDOR podrá exigir la totalidad de lo adeudado.</p>
+<p style="${p}"><b>CUARTA – Imputación de pagos.</b> Los pagos parciales se imputarán primero a gastos, luego a intereses y por último a capital.</p>
+<p style="${p}"><b>QUINTA – Pagaré.</b> En garantía de lo adeudado, el DEUDOR suscribe un pagaré a favor del ACREEDOR por el total indicado en la cláusula segunda.</p>
+<p style="${p}"><b>SEXTA – Firma electrónica.</b> Las partes reconocen la validez de la firma electrónica del DEUDOR realizada en forma remota, conforme a la Ley 25.506, y acuerdan que los datos de fecha, hora y dispositivo registrados al firmar forman parte de la constancia de su consentimiento.</p>
+<p style="${p}"><b>SÉPTIMA – Domicilio y jurisdicción.</b> Las partes constituyen domicilio en los indicados en el encabezado y se someten a los tribunales ordinarios de ${ciudad||"la ciudad del ACREEDOR"}.</p>
+<p style="${p}">En prueba de conformidad, el DEUDOR firma electrónicamente el presente.</p>
+</div>`};
+};
+const htmlFirmado=(f)=>{
+  const fd=f.firmado_at?new Date(f.firmado_at).toLocaleString("es-AR"):"";
+  return `${f.contenido||""}
+<div style="margin-top:22px;padding-top:12px;border-top:1px solid #cbd5e1;font-family:Arial,sans-serif;font-size:12px;color:#1a1a2e">
+<img src="${esc(f.firma_img||"")}" alt="Firma" style="height:90px;max-width:260px;object-fit:contain;display:block"/>
+<div style="border-top:1px solid #64748b;width:260px;padding-top:3px;font-size:11px;color:#475569">Firma del deudor</div>
+<div style="margin-top:10px"><b>${esc(f.firmante_nombre)}</b> · DNI ${esc(f.firmante_dni)}<br>Domicilio: ${esc(f.firmante_domicilio)}</div>
+<div style="margin-top:10px;background:#f1f5f9;border-radius:8px;padding:8px 10px;font-size:10px;color:#475569;line-height:1.5">Constancia de firma electrónica — Firmado el ${esc(fd)}<br>Dispositivo: ${esc((f.user_agent||"").slice(0,120))}<br>Huella digital (SHA-256): ${esc(f.hash||"")}</div>
+</div>`;
+};
+const sqlFirmas=`create table if not exists firmas (
+  id uuid primary key default gen_random_uuid(),
+  token text unique not null,
+  usuario_id bigint,
+  credito_id bigint,
+  tipo text,
+  titulo text,
+  contenido text,
+  estado text default 'pendiente',
+  firma_img text,
+  firmante_nombre text,
+  firmante_dni text,
+  firmante_domicilio text,
+  firmado_at timestamptz,
+  user_agent text,
+  hash text,
+  created_at timestamptz default now()
+);
+alter table firmas enable row level security;
+create policy "firmas_todo" on firmas for all using (true) with check (true);`;
+
+const DocsCredito=({c,cli,usuarioId,onClose,onChange,t})=>{
+  const [lista,setLista]=useState(null);
+  const [err,setErr]=useState("");
+  const [ac,setAc]=useState(leerAcreedor());
+  const [editAc,setEditAc]=useState(()=>{const a=leerAcreedor();return !(a.nombre&&a.dni&&a.domicilio&&a.ciudad);});
+  const [busy,setBusy]=useState("");
+  const cargar=async()=>{
+    const {data,error}=await sb.from("firmas").select("*").eq("credito_id",c.id).order("created_at",{ascending:false});
+    if(error){setErr("tabla");setLista([]);return;}
+    setLista(data||[]);if(onChange)onChange();
+  };
+  useEffect(()=>{cargar();},[]); // eslint-disable-line react-hooks/exhaustive-deps
+  const acOk=!!(ac.nombre&&ac.dni&&ac.domicilio&&ac.ciudad);
+  const guardarAc=()=>{try{localStorage.setItem("cc_acreedor",JSON.stringify(ac));}catch(e){}setEditAc(false);};
+  const crear=async(tipo)=>{
+    if(!acOk){setEditAc(true);return;}
+    setBusy(tipo);
+    const doc=armarDocumento(tipo,c,cli,ac);
+    const token=Array.from(crypto.getRandomValues(new Uint8Array(18))).map(b=>b.toString(36).padStart(2,"0")).join("").slice(0,28);
+    const {error}=await sb.from("firmas").insert({token,usuario_id:usuarioId||0,credito_id:c.id,tipo,titulo:doc.titulo,contenido:doc.html,estado:"pendiente"});
+    setBusy("");
+    if(error){alert("No se pudo crear: "+error.message);return;}
+    await cargar();
+  };
+  const borrar=async(f)=>{
+    if(!window.confirm("¿Descartar este link? El cliente ya no va a poder firmarlo."))return;
+    await sb.from("firmas").delete().eq("id",f.id);await cargar();
+  };
+  const linkDe=(f)=>`${window.location.origin}/?firmar=${f.token}`;
+  const copiar=async(f)=>{try{await navigator.clipboard.writeText(linkDe(f));alert("Link copiado");}catch(e){window.prompt("Copiá el link:",linkDe(f));}};
+  const wa=(f)=>{
+    const num=(cli?.tel||"").replace(/\D/g,"");
+    const msg=`Hola ${cli?.nombre||""}, te paso el ${f.titulo.toLowerCase()} de tu crédito para firmar desde el celular: ${linkDe(f)}`;
+    window.open(`https://wa.me/${num?("54"+num):""}?text=${encodeURIComponent(msg)}`,"_blank");
+  };
+  const inp={width:"100%",boxSizing:"border-box",background:t.input,border:`1px solid ${t.inputBorder}`,color:t.text,borderRadius:10,padding:"9px 11px",fontSize:13,outline:"none",marginBottom:8};
+  const ultimo=(tipo)=>(lista||[]).find(f=>f.tipo===tipo);
+  return(
+    <div onClick={onClose} style={{position:"fixed",inset:0,zIndex:440,background:"rgba(4,12,20,0.6)",display:"flex",alignItems:"center",justifyContent:"center",padding:14}}>
+      <div onClick={e=>e.stopPropagation()} style={{background:t.card,borderRadius:22,border:`1px solid ${t.border}`,padding:18,width:"100%",maxWidth:460,maxHeight:"92vh",overflowY:"auto"}}>
+        <div style={{display:"flex",alignItems:"center",marginBottom:2}}>
+          <div style={{flex:1,fontSize:16,fontWeight:800,color:t.text}}>📝 Documentos para firmar</div>
+          <button onClick={onClose} style={{background:"none",border:"none",color:t.sub,fontSize:22,cursor:"pointer"}}>✕</button>
+        </div>
+        <div style={{fontSize:12,color:t.sub,marginBottom:12}}>{c.clienteNombre} · {fmt(c.monto)} · {c.cuotas} cuotas</div>
+
+        {err==="tabla"&&(
+          <div style={{background:"#f59e0b1f",border:"1px solid #f59e0b66",borderRadius:12,padding:12,fontSize:12,color:t.text,marginBottom:12}}>
+            Falta crear la tabla de firmas en Supabase. Copiá esto en SQL Editor y tocá Run:
+            <textarea readOnly value={sqlFirmas} rows={6} onFocus={e=>e.target.select()} style={{...inp,marginTop:8,fontFamily:"monospace",fontSize:11}}/>
+          </div>
+        )}
+
+        <div style={{background:t.bg,borderRadius:12,padding:10,marginBottom:12}}>
+          <div style={{display:"flex",alignItems:"center"}}>
+            <span style={{flex:1,fontSize:12,fontWeight:700,color:t.text}}>Tus datos (aparecen en los documentos)</span>
+            {!editAc&&<button onClick={()=>setEditAc(true)} style={{background:"none",border:"none",color:t.accent,fontSize:12,fontWeight:700,cursor:"pointer"}}>Editar</button>}
+          </div>
+          {editAc?(
+            <div style={{marginTop:8}}>
+              <input style={inp} placeholder="Nombre y apellido completo" value={ac.nombre||""} onChange={e=>setAc({...ac,nombre:e.target.value})}/>
+              <input style={inp} placeholder="DNI" inputMode="numeric" value={ac.dni||""} onChange={e=>setAc({...ac,dni:e.target.value})}/>
+              <input style={inp} placeholder="Domicilio (calle, número)" value={ac.domicilio||""} onChange={e=>setAc({...ac,domicilio:e.target.value})}/>
+              <input style={inp} placeholder="Ciudad, provincia" value={ac.ciudad||""} onChange={e=>setAc({...ac,ciudad:e.target.value})}/>
+              <button onClick={guardarAc} disabled={!acOk} style={{width:"100%",background:acOk?CELESTE:t.border,color:"#0B1F2E",border:"none",borderRadius:10,padding:"10px",fontWeight:800,fontSize:13,cursor:"pointer"}}>Guardar mis datos</button>
+            </div>
+          ):(
+            <div style={{fontSize:12,color:t.sub,marginTop:4}}>{ac.nombre} · DNI {ac.dni} · {ac.domicilio}, {ac.ciudad}</div>
+          )}
+        </div>
+
+        {lista===null&&<div style={{color:t.sub,fontSize:13,padding:10}}>Cargando…</div>}
+        {lista!==null&&["pagare","mutuo"].map(tipo=>{
+          const f=ultimo(tipo);
+          const nombre=tipo==="pagare"?"Pagaré":"Contrato de mutuo";
+          const estado=!f?"Sin generar":f.estado==="firmado"?"Firmado":"Esperando firma";
+          const col=!f?t.sub:f.estado==="firmado"?"#10b981":"#f59e0b";
+          return(
+            <div key={tipo} style={{border:`1px solid ${t.border}`,borderRadius:14,padding:12,marginBottom:10}}>
+              <div style={{display:"flex",alignItems:"center",gap:8}}>
+                <span style={{flex:1,fontSize:14,fontWeight:800,color:t.text}}>{nombre}</span>
+                <span style={{fontSize:11,fontWeight:800,color:col,background:`${col}22`,borderRadius:20,padding:"3px 10px"}}>{estado}</span>
+              </div>
+              {!f&&<button disabled={busy===tipo} onClick={()=>crear(tipo)} style={{width:"100%",marginTop:10,background:CELESTE,color:"#0B1F2E",border:"none",borderRadius:10,padding:"11px",fontWeight:800,fontSize:13,cursor:"pointer"}}>{busy===tipo?"Creando…":"Crear link para firmar"}</button>}
+              {f&&f.estado!=="firmado"&&(
+                <div style={{marginTop:10}}>
+                  <input readOnly value={linkDe(f)} onFocus={e=>e.target.select()} style={{...inp,fontSize:11}}/>
+                  <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
+                    <button onClick={()=>wa(f)} style={{flex:1,background:"#25D366",color:"#fff",border:"none",borderRadius:10,padding:"10px",fontWeight:800,fontSize:12,cursor:"pointer"}}>Enviar por WhatsApp</button>
+                    <button onClick={()=>copiar(f)} style={{background:t.bg,color:t.text,border:`1px solid ${t.border}`,borderRadius:10,padding:"10px 12px",fontWeight:700,fontSize:12,cursor:"pointer"}}>Copiar link</button>
+                    <button onClick={()=>borrar(f)} style={{background:"none",color:"#ef4444",border:"1px solid #fca5a5",borderRadius:10,padding:"10px 12px",fontWeight:700,fontSize:12,cursor:"pointer"}}>Descartar</button>
+                  </div>
+                  <div style={{fontSize:11,color:t.sub,marginTop:6}}>Esta pantalla no se actualiza sola: cerrala y volvela a abrir para ver si ya firmó.</div>
+                </div>
+              )}
+              {f&&f.estado==="firmado"&&(
+                <div style={{marginTop:8}}>
+                  <div style={{fontSize:12,color:t.sub}}>Firmó {f.firmante_nombre} (DNI {f.firmante_dni}) el {new Date(f.firmado_at).toLocaleString("es-AR")}</div>
+                  <button onClick={()=>abrirPDF(htmlFirmado(f),`${f.titulo}_${c.clienteNombre.replace(/ /g,"_")}`)} style={{width:"100%",marginTop:8,background:"#10b981",color:"#fff",border:"none",borderRadius:10,padding:"11px",fontWeight:800,fontSize:13,cursor:"pointer"}}>Ver / descargar PDF firmado</button>
+                </div>
+              )}
+            </div>
+          );
+        })}
+        <div style={{fontSize:10.5,color:t.sub,lineHeight:1.5,marginTop:6}}>Los modelos son generales. Conviene que un abogado o escribano los revise una vez. La firma electrónica tiene validez entre las partes, pero si hay conflicto, hay que probar que el firmante es quien dice ser.</div>
+      </div>
+    </div>
+  );
+};
+
+// ── PÁGINA PÚBLICA PARA QUE EL CLIENTE FIRME (link con ?firmar=TOKEN) ────────
+const FirmarPublico=({token})=>{
+  const [f,setF]=useState(undefined);
+  const [nombre,setNombre]=useState("");
+  const [dni,setDni]=useState("");
+  const [dom,setDom]=useState("");
+  const [ok,setOk]=useState(false);
+  const [trazo,setTrazo]=useState(false);
+  const [env,setEnv]=useState(false);
+  const [msg,setMsg]=useState("");
+  const cv=useRef(null);
+  const dib=useRef(false);
+  useEffect(()=>{
+    (async()=>{
+      const {data}=await sb.from("firmas").select("*").eq("token",token).maybeSingle();
+      setF(data||null);
+    })();
+  },[token]);
+  useEffect(()=>{
+    const c=cv.current;if(!c)return;
+    const ctx=c.getContext("2d");ctx.lineWidth=3;ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#0b1220";
+  },[f]);
+  const pos=(e)=>{const c=cv.current,r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*c.width/r.width,y:(e.clientY-r.top)*c.height/r.height};};
+  const ini=(e)=>{e.preventDefault();dib.current=true;const p=pos(e),ctx=cv.current.getContext("2d");ctx.beginPath();ctx.moveTo(p.x,p.y);try{cv.current.setPointerCapture(e.pointerId);}catch(x){}};
+  const mov=(e)=>{if(!dib.current)return;e.preventDefault();const p=pos(e),ctx=cv.current.getContext("2d");ctx.lineTo(p.x,p.y);ctx.stroke();setTrazo(true);};
+  const fin=()=>{dib.current=false;};
+  const limpiar=()=>{const c=cv.current;c.getContext("2d").clearRect(0,0,c.width,c.height);setTrazo(false);};
+  const firmar=async()=>{
+    setMsg("");
+    if(nombre.trim().length<5)return setMsg("Escribí tu nombre y apellido completos.");
+    if(dni.replace(/\D/g,"").length<7)return setMsg("Revisá tu DNI.");
+    if(dom.trim().length<5)return setMsg("Escribí tu domicilio.");
+    if(!trazo)return setMsg("Dibujá tu firma en el recuadro.");
+    if(!ok)return setMsg("Tenés que aceptar para firmar.");
+    setEnv(true);
+    try{
+      const img=cv.current.toDataURL("image/png");
+      const ahora=new Date().toISOString();
+      const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(`${f.contenido}|${nombre.trim()}|${dni.trim()}|${dom.trim()}|${ahora}|${img.length}`));
+      const hash=Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join("");
+      const {error}=await sb.from("firmas").update({estado:"firmado",firma_img:img,firmante_nombre:nombre.trim(),firmante_dni:dni.trim(),firmante_domicilio:dom.trim(),firmado_at:ahora,user_agent:navigator.userAgent,hash}).eq("token",token).eq("estado","pendiente");
+      if(error)throw error;
+      setF({...f,estado:"firmado"});
+    }catch(e){setMsg("No se pudo guardar tu firma. Revisá tu conexión e intentá de nuevo.");}
+    setEnv(false);
+  };
+  const wrap={minHeight:"100vh",background:"#eef3f9",padding:"16px 12px",fontFamily:"Arial,sans-serif",color:"#1a1a2e",boxSizing:"border-box"};
+  const box={maxWidth:560,margin:"0 auto",background:"#fff",borderRadius:16,padding:"18px 18px",boxShadow:"0 2px 14px rgba(0,0,0,0.08)"};
+  const inp={width:"100%",boxSizing:"border-box",border:"1px solid #cbd5e1",borderRadius:10,padding:"11px 12px",fontSize:15,marginBottom:10,outline:"none"};
+  if(f===undefined)return <div style={wrap}><div style={box}>Cargando…</div></div>;
+  if(f===null)return <div style={wrap}><div style={box}><b>Este link no existe o fue descartado.</b><p style={{color:"#64748b"}}>Pedile uno nuevo a quien te lo envió.</p></div></div>;
+  if(f.estado==="firmado")return <div style={wrap}><div style={{...box,textAlign:"center"}}><div style={{fontSize:42}}>✅</div><div style={{fontSize:18,fontWeight:700,margin:"6px 0"}}>Documento firmado</div><p style={{color:"#64748b",fontSize:14}}>Ya quedó registrada tu firma del {f.titulo?.toLowerCase()}. Podés cerrar esta página.</p></div></div>;
+  return(
+    <div style={wrap}>
+      <div style={box}>
+        <div style={{fontSize:12,color:"#64748b",marginBottom:8}}>Leé el documento completo y firmá al final.</div>
+        <div style={{border:"1px solid #e2e8f0",borderRadius:12,padding:"10px 12px",marginBottom:16}} dangerouslySetInnerHTML={{__html:f.contenido}}/>
+        <div style={{fontWeight:700,marginBottom:8}}>Tus datos</div>
+        <input style={inp} placeholder="Nombre y apellido completos" value={nombre} onChange={e=>setNombre(e.target.value)}/>
+        <input style={inp} placeholder="DNI" inputMode="numeric" value={dni} onChange={e=>setDni(e.target.value)}/>
+        <input style={inp} placeholder="Domicilio (calle, número, ciudad)" value={dom} onChange={e=>setDom(e.target.value)}/>
+        <div style={{display:"flex",alignItems:"center",marginBottom:6}}>
+          <span style={{flex:1,fontWeight:700}}>Firma con el dedo</span>
+          <button onClick={limpiar} style={{background:"none",border:"none",color:"#2563eb",fontSize:13,fontWeight:700,cursor:"pointer"}}>Borrar</button>
+        </div>
+        <canvas ref={cv} width={640} height={240} onPointerDown={ini} onPointerMove={mov} onPointerUp={fin} onPointerLeave={fin} onPointerCancel={fin}
+          style={{width:"100%",height:160,border:"1.5px dashed #94a3b8",borderRadius:12,background:"#fafcff",touchAction:"none",display:"block",marginBottom:12}}/>
+        <label style={{display:"flex",gap:10,alignItems:"flex-start",fontSize:13,lineHeight:1.45,marginBottom:12}}>
+          <input type="checkbox" checked={ok} onChange={e=>setOk(e.target.checked)} style={{marginTop:3,width:18,height:18}}/>
+          <span>Leí y acepto este documento. Reconozco que mi firma electrónica tiene el mismo valor que mi firma a mano entre las partes.</span>
+        </label>
+        {msg&&<div style={{background:"#fee2e2",color:"#b91c1c",borderRadius:10,padding:"9px 12px",fontSize:13,marginBottom:10}}>{msg}</div>}
+        <button onClick={firmar} disabled={env} style={{width:"100%",background:"#2563eb",color:"#fff",border:"none",borderRadius:12,padding:"14px",fontSize:16,fontWeight:700,cursor:"pointer"}}>{env?"Guardando…":"Firmar documento"}</button>
+        <div style={{fontSize:11,color:"#94a3b8",textAlign:"center",marginTop:10}}>Se guarda la fecha, la hora y el dispositivo desde el que firmás.</div>
+      </div>
+    </div>
+  );
+};
+
 const Creditos=({creditos,setCreditos,clients,productos=[],usuarioActual,soloVer=false,abrirNuevo=null,onNuevoUsado,abrirRefi=null,onRefiUsado,t})=>{
   const [search,setSearch]=useState("");
   const [filtroEst,setFiltroEst]=useState("Todos");
@@ -2967,6 +3306,18 @@ const Creditos=({creditos,setCreditos,clients,productos=[],usuarioActual,soloVer
   const [creditoEditando,setCreditoEditando]=useState(null);
   const [expandido,setExpandido]=useState(null);
   const [notasItem,setNotasItem]=useState(null);
+  const [docsItem,setDocsItem]=useState(null);
+  const [firmasMap,setFirmasMap]=useState({});
+  const cargarFirmasMap=async()=>{
+    try{
+      const ids=creditos.map(x=>x.id);if(!ids.length)return;
+      const {data,error}=await sb.from("firmas").select("credito_id,tipo,estado").in("credito_id",ids);
+      if(error||!data)return;
+      const m={};data.forEach(r=>{const k=r.credito_id;m[k]=m[k]||{};if(m[k][r.tipo]!=="firmado")m[k][r.tipo]=r.estado;});
+      setFirmasMap(m);
+    }catch(e){}
+  };
+  useEffect(()=>{cargarFirmasMap();},[creditos.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const [loading,setLoading]=useState(false);
   const [refiItem,setRefiItem]=useState(null);
   const [refiForm,setRefiForm]=useState({interes:"25",cuotas:"4",frecuencia:"Mensual",primerPago:""});
@@ -3165,6 +3516,9 @@ const Creditos=({creditos,setCreditos,clients,productos=[],usuarioActual,soloVer
                       {!soloVer&&<button onClick={()=>abrirEdicion(c)} style={{background:"none",border:`1px solid ${t.border}`,color:t.sub,borderRadius:8,padding:"7px 10px",fontSize:12,cursor:"pointer",display:"flex",alignItems:"center",gap:3}} title="Editar crédito"><Icon name="edit" size={13}/></button>}
                       {!soloVer&&c.estado!=="Finalizado"&&c.saldoPendiente>0&&<button onClick={()=>abrirRefinanciar(c)} style={{background:"none",border:"1px solid #8b5cf6",color:"#8b5cf6",borderRadius:8,padding:"7px 12px",fontSize:12,fontWeight:700,cursor:"pointer",display:"flex",alignItems:"center",gap:5}} title="Refinanciar deuda">🔄 Refinanciar</button>}
                       <button onClick={()=>generatePDF(c)} style={{background:"none",border:`1px solid ${t.border}`,color:t.sub,borderRadius:8,padding:"7px 10px",fontSize:12,cursor:"pointer",display:"flex",alignItems:"center",gap:3}}><Icon name="pdf" size={13}/></button>
+                      {!soloVer&&(()=>{const fm=firmasMap[c.id]||{};const nF=["pagare","mutuo"].filter(k=>fm[k]==="firmado").length;const nP=["pagare","mutuo"].filter(k=>fm[k]==="pendiente").length;const col=nF===2?"#10b981":(nF+nP>0?"#f59e0b":t.sub);return(
+                        <button onClick={()=>setDocsItem(c)} style={{background:nF===2?"#10b981":"none",border:`1px solid ${col}`,color:nF===2?"#fff":col,borderRadius:8,padding:"7px 12px",fontSize:12,fontWeight:700,cursor:"pointer"}} title="Pagaré y contrato de mutuo con firma electrónica">✍ {nF===2?"Firmado":nF+nP>0?`Firma ${nF}/2`:"Documentos"}</button>
+                      );})()}
                       {!soloVer&&<UploadBtn label={c.pagareUrl?"📄 Pagaré ✓":"📄 Pagaré"} url={c.pagareUrl} accept="image/*,.pdf" color={c.pagareUrl?"#10b981":"#f59e0b"} t={t} onUpload={async(url)=>{await sb.from("creditos").update({pagare_url:url}).eq("id",c.id);setCreditos(cs=>cs.map(x=>x.id===c.id?{...x,pagareUrl:url}:x));}}/>}
                       {!soloVer&&<button onClick={()=>eliminar(c.id)} style={{background:"none",border:"1px solid #fca5a5",color:"#ef4444",borderRadius:8,padding:"7px 10px",fontSize:12,cursor:"pointer",display:"flex",alignItems:"center"}}><Icon name="trash" size={13}/></button>}
                     </div>
@@ -3196,6 +3550,7 @@ const Creditos=({creditos,setCreditos,clients,productos=[],usuarioActual,soloVer
           })}
         </div>
       )}
+      {docsItem&&<DocsCredito c={docsItem} cli={clients.find(x=>x.id===docsItem.clienteId)} usuarioId={usuarioActual?.id||0} onClose={()=>{setDocsItem(null);cargarFirmasMap();}} onChange={cargarFirmasMap} t={t}/>}
       <ModalNotas open={!!notasItem} onClose={()=>setNotasItem(null)} item={notasItem} tabla="creditos" onSaved={(id,json)=>setCreditos(cs=>cs.map(x=>x.id===id?{...x,comentarios:json}:x))} t={t}/>
 
       {/* MODAL REFINANCIACIÓN */}
@@ -5070,7 +5425,7 @@ const TarjetaCobro=({c,colorBorde,clients,t,onCobrar,onNotas,onReprogramar,onAbr
   );
 };
 
-export default function App(){
+function AppPrincipal(){
   const [dark,setDark]=useState(()=>{try{return localStorage.getItem("cc_dark")!=="0";}catch{return true;}});
   const [paletaId,setPaletaId]=useState(()=>{try{return localStorage.getItem("cc_paleta")||"celeste";}catch{return "celeste";}});
   const [acento,setAcento]=useState(()=>{try{return localStorage.getItem("cc_acento")||"";}catch{return "";}});
@@ -5688,7 +6043,7 @@ export default function App(){
             );
           })()}
 
-          {screen==="dashboard"&&<Dashboard clients={clients} creditos={creditos} setCreditos={setCreditos} productos={productos} setProductos={setProductos} ventasContado={ventasContado} t={t}/>}
+          {screen==="dashboard"&&<Dashboard clients={clients} creditos={creditos} setCreditos={setCreditos} productos={productos} setProductos={setProductos} ventasContado={ventasContado} idsPT={idsPT} nPT={nPT} deudaPT={deudaPT} onVerPT={()=>setScreen("portrabajar")} onDerivar={(id)=>setDerivarId(id)} onRestablecer={restablecerCobro} t={t}/>}
           {screen==="clientes"&&<Clientes clients={clients} setClients={setClients} creditos={creditos} setCreditos={setCreditos} productos={productos} usuarioActual={usuarioActual} soloVer={soloVer} prefill={prefillCliente} onPrefillUsado={()=>setPrefillCliente(null)} t={t}/>}
           {screen==="creditos"&&<Creditos creditos={creditos} setCreditos={setCreditos} clients={clients} productos={productos} usuarioActual={usuarioActual} soloVer={soloVer} abrirNuevo={abrirNuevo} onNuevoUsado={()=>setAbrirNuevo(null)} abrirRefi={abrirRefi} onRefiUsado={()=>setAbrirRefi(null)} t={t}/>}
           {screen==="productos"&&<Productos productos={productos} setProductos={setProductos} ventasContado={ventasContado} setVentasContado={setVentasContado} clients={clients} creditos={creditos} usuarioActual={usuarioActual} soloVer={soloVer} abrirNuevo={abrirNuevo} onNuevoUsado={()=>setAbrirNuevo(null)} abrirRefi={abrirRefi} onRefiUsado={()=>setAbrirRefi(null)} t={t}/>}
@@ -5934,7 +6289,7 @@ export default function App(){
           </div>
         </header>
         <main style={{flex:1,padding:"26px",overflowY:"auto"}}>
-          {screen==="dashboard"&&<Dashboard clients={clients} creditos={creditos} setCreditos={setCreditos} productos={productos} setProductos={setProductos} ventasContado={ventasContado} t={t}/>}
+          {screen==="dashboard"&&<Dashboard clients={clients} creditos={creditos} setCreditos={setCreditos} productos={productos} setProductos={setProductos} ventasContado={ventasContado} idsPT={idsPT} nPT={nPT} deudaPT={deudaPT} onVerPT={()=>setScreen("portrabajar")} onDerivar={(id)=>setDerivarId(id)} onRestablecer={restablecerCobro} t={t}/>}
           {screen==="clientes"&&<Clientes clients={clients} setClients={setClients} creditos={creditos} setCreditos={setCreditos} productos={productos} usuarioActual={usuarioActual} soloVer={soloVer} prefill={prefillCliente} onPrefillUsado={()=>setPrefillCliente(null)} t={t}/>}
           {screen==="creditos"&&<Creditos creditos={creditos} setCreditos={setCreditos} clients={clients} productos={productos} usuarioActual={usuarioActual} soloVer={soloVer} abrirNuevo={abrirNuevo} onNuevoUsado={()=>setAbrirNuevo(null)} abrirRefi={abrirRefi} onRefiUsado={()=>setAbrirRefi(null)} t={t}/>}
           {screen==="productos"&&<Productos productos={productos} setProductos={setProductos} ventasContado={ventasContado} setVentasContado={setVentasContado} clients={clients} creditos={creditos} usuarioActual={usuarioActual} soloVer={soloVer} abrirNuevo={abrirNuevo} onNuevoUsado={()=>setAbrirNuevo(null)} abrirRefi={abrirRefi} onRefiUsado={()=>setAbrirRefi(null)} t={t}/>}
@@ -5953,4 +6308,10 @@ export default function App(){
       </div>
     </div>
   );
+}
+
+export default function App(){
+  let tk=null;
+  try{tk=new URLSearchParams(window.location.search).get("firmar");}catch(e){}
+  return tk?<FirmarPublico token={tk}/>:<AppPrincipal/>;
 }
